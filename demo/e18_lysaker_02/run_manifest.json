@@ -1,0 +1,178 @@
+{
+  "app": "Traffic Orchestra",
+  "version": "0.1.0",
+  "generated_at_utc": "2026-12-17T20:39:48Z",
+  "source": {
+    "sha256": "de192069528f8fa6ccea2439cc7276fe9321af48fc93d84e482210359fe69865",
+    "display_name": "e18_lysaker_02.mp4",
+    "probe": {
+      "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+      "container_duration_s": 30.4,
+      "size_bytes": 33743045,
+      "codec": "h264",
+      "width": 1280,
+      "height": 720,
+      "display_width": 1280,
+      "display_height": 720,
+      "rotation": 0,
+      "avg_fps": 30.0,
+      "avg_fps_rational": "30/1",
+      "r_fps_rational": "30/1",
+      "variable_frame_rate": false,
+      "frame_interval_irregular_frac": 0.0,
+      "has_audio": true,
+      "nb_frames_reported": 912,
+      "pix_fmt": "yuv420p"
+    }
+  },
+  "working_copy": {
+    "width": 1280,
+    "height": 720,
+    "fps": 30.0,
+    "fps_rational": "30/1",
+    "n_frames": 912,
+    "duration_s": 30.4,
+    "note": "First video stream only; rotation applied; constant frame rate; audio omitted."
+  },
+  "model": {
+    "detector": "RF-DETR Nano (COCO, Apache-2.0)",
+    "package": "rfdetr 1.13.2",
+    "checkpoint": "rf-detr-nano.pth (COCO-pretrained)",
+    "checkpoint_md5": "fb6504cce7fbdc783f7a46991f07639f",
+    "weights_licence": "Apache-2.0 (per rf-detr README; Nano/Small/Medium/Large)",
+    "device": "cpu",
+    "gpu": null,
+    "torch": "2.16.0+cpu",
+    "load_seconds": 10.8
+  },
+  "tracker": {
+    "implementation": "trackers.ByteTrackTracker",
+    "lost_track_buffer": 30,
+    "track_activation_threshold": 0.5,
+    "high_conf_det_threshold": 0.5,
+    "minimum_consecutive_frames": 2,
+    "minimum_iou_threshold": 0.1
+  },
+  "settings": {
+    "analysis": {
+      "line": {
+        "a": [
+          0.5299999972193551,
+          0.4900000494336877
+        ],
+        "b": [
+          0.6399999805354855,
+          0.9900000593204252
+        ],
+        "label_a": "Towards camera",
+        "label_b": "Away from camera"
+      },
+      "region": null,
+      "confidence": 0.3,
+      "detector_resolution": 384,
+      "working_max_side": 1280,
+      "max_fps": 30.0,
+      "include_bicycle": false,
+      "stationary_threshold_s": 3.0,
+      "stationary_window_s": 1.0,
+      "stationary_motion_ratio": 0.08,
+      "crossing_deadband_frac": 0.006,
+      "crossing_confirm_s": 0.1,
+      "compensate_camera_motion": true
+    },
+    "render": {
+      "boxes": true,
+      "labels": true,
+      "trails": true,
+      "line": true,
+      "region": true,
+      "heatmap": false,
+      "trail_seconds": 1.5
+    },
+    "tracker": {
+      "lost_track_buffer": 30,
+      "track_activation_threshold": 0.5,
+      "high_conf_det_threshold": 0.5,
+      "minimum_consecutive_frames": 2,
+      "minimum_iou_threshold": 0.1
+    }
+  },
+  "processing_resolution": {
+    "working": [
+      1280,
+      720
+    ],
+    "detector_input": [
+      384,
+      384
+    ]
+  },
+  "dependencies": {
+    "python": "3.12.13",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "rfdetr": "1.13.2",
+    "trackers": "2.7.1",
+    "supervision": "0.34.0",
+    "torch": "2.16.0+cpu",
+    "torchvision": "0.29.2+cpu",
+    "opencv-python": "5.1.0.95",
+    "numpy": "2.5.5",
+    "fastapi": "0.168.1",
+    "pydantic": "2.14.4",
+    "ffmpeg": "ffmpeg version 9.0.2-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+    "h264_encoder": "libx264"
+  },
+  "timings_s": {
+    "normalise": 0.0,
+    "detect_track": 0.0,
+    "analytics": 1.49,
+    "render": 32.68,
+    "export_verify": 1.8,
+    "total": 35.97
+  },
+  "fps": {
+    "source_avg": 30.0,
+    "working": 30.0,
+    "processing_detect_track": 3.33,
+    "note": "source = file's average rate; working = normalised analysis rate; processing = frames analysed per wall-clock second (detector + tracker only); playback speed of exports = real time (1x)."
+  },
+  "audio": "omitted from all exports",
+  "outputs": {
+    "annotated.mp4": {
+      "codec": "h264",
+      "profile": "High",
+      "pix_fmt": "yuv420p",
+      "width": 1280,
+      "height": 720,
+      "frames": 912,
+      "duration_s": 30.4,
+      "faststart": true,
+      "decodes_cleanly": true,
+      "audio": false,
+      "size_bytes": 20104756
+    },
+    "comparison.mp4": {
+      "codec": "h264",
+      "profile": "High",
+      "pix_fmt": "yuv420p",
+      "width": 1920,
+      "height": 1080,
+      "frames": 912,
+      "duration_s": 30.4,
+      "faststart": true,
+      "decodes_cleanly": true,
+      "audio": false,
+      "size_bytes": 18035002
+    },
+    "events.csv": {
+      "size_bytes": 2945
+    },
+    "summary.json": {
+      "size_bytes": 16208
+    },
+    "heatmap.png": {
+      "size_bytes": 1208774
+    }
+  },
+  "task": "rerun"
+}

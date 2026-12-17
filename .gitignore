@@ -1,0 +1,34 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Runtime data and model weights (downloaded on first run)
+data/
+data_*/
+models/
+spike_out/
+
+# Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts
+frontend/*.tsbuildinfo
+
+# Large media (re-download per samples/SOURCES.md). The Madison clip is CC BY-NC-ND 4.0: never commit it or its outputs.
+samples/source/
+samples/*.mp4
+samples/*.mov
+samples/*.webm
+samples/*.ogv
+
+# Generated videos (large; regenerate with the pipeline). The release demo clip is kept on disk, not in git.
+demo/**/*.mp4
+*.partial*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini

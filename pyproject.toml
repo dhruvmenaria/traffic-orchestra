@@ -1,0 +1,51 @@
+[project]
+name = "traffic-orchestra"
+version = "0.1.0"
+description = "Local-first traffic video analysis: RF-DETR Nano detection, ByteTrack tracking, line crossings, stationary estimates and annotated exports."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = "Apache-2.0"
+dependencies = [
+    "rfdetr==1.13.2",
+    "trackers==2.7.1",
+    "supervision==0.34.0",
+    "torch==2.16.0",
+    "torchvision==0.29.2",
+    # trackers depends on opencv-python; do NOT also install opencv-python-headless (both provide cv2).
+    "opencv-python==5.1.0.95",
+    "numpy==2.5.5",
+    "fastapi==0.168.1",
+    "uvicorn[standard]==0.58.0",
+    "pydantic==2.14.4",
+    "psutil==7.2.2",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "httpx==0.29.0"]
+
+[project.scripts]
+traffic-orchestra = "traffic_orchestra.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["backend/traffic_orchestra"]
+
+# CPU wheels by default. See README "Optional GPU" for CUDA wheels.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+torchvision = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+addopts = "-q"
+markers = [
+    "integration: needs FFmpeg, model weights and the sample clip (slow)",
+]

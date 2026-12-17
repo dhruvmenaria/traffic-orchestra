@@ -1,0 +1,538 @@
+{
+  "app": "Traffic Orchestra",
+  "version": "0.1.0",
+  "clip": {
+    "duration_s": 30.4,
+    "frames": 912,
+    "fps": 30.0,
+    "fps_rational": "30/1",
+    "width": 1280,
+    "height": 720
+  },
+  "line": {
+    "a_px": [
+      678.4,
+      352.8
+    ],
+    "b_px": [
+      819.2,
+      712.8
+    ],
+    "effective_a_px": [
+      678.4,
+      352.8
+    ],
+    "effective_b_px": [
+      826.7,
+      732.0
+    ],
+    "edge_snapping": [
+      "endpoint B was within 1.5% of the frame edge and was extended past it"
+    ],
+    "a_norm": [
+      0.5299999972193551,
+      0.4900000494336877
+    ],
+    "b_norm": [
+      0.6399999805354855,
+      0.9900000593204252
+    ],
+    "labels": {
+      "a": "Towards camera",
+      "b": "Away from camera"
+    }
+  },
+  "region_norm": null,
+  "crossings": {
+    "total": 44,
+    "by_direction": {
+      "Towards camera": 25,
+      "Away from camera": 19
+    },
+    "by_direction_and_class": {
+      "Towards camera": {
+        "car": 24,
+        "motorcycle": 0,
+        "bus": 1,
+        "truck": 0
+      },
+      "Away from camera": {
+        "car": 17,
+        "motorcycle": 1,
+        "bus": 0,
+        "truck": 1
+      }
+    },
+    "direction_keys": {
+      "a": "Towards camera",
+      "b": "Away from camera"
+    },
+    "events": [
+      {
+        "time_s": 0.91,
+        "frame": 29,
+        "track_id": 14,
+        "class": "motorcycle",
+        "direction": "b",
+        "direction_label": "Away from camera"
+      },
+      {
+        "time_s": 1.058,
+        "frame": 34,
+        "track_id": 9,
+        "class": "car",
+        "direction": "b",
+        "direction_label": "Away from camera"
+      },
+      {
+        "time_s": 1.706,
+        "frame": 55,
+        "track_id": 7,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 2.216,
+        "frame": 69,
+        "track_id": 12,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 2.668,
+        "frame": 87,
+        "track_id": 1,
+        "class": "car",
+        "direction": "b",
+        "direction_label": "Away from camera"
+      },
+      {
+        "time_s": 3.275,
+        "frame": 102,
+        "track_id": 17,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 4.827,
+        "frame": 147,
+        "track_id": 19,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 5.126,
+        "frame": 157,
+        "track_id": 11,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 5.328,
+        "frame": 162,
+        "track_id": 26,
+        "class": "car",
+        "direction": "b",
+        "direction_label": "Away from camera"
+      },
+      {
+        "time_s": 6.575,
+        "frame": 199,
+        "track_id": 23,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 7.395,
+        "frame": 226,
+        "track_id": 21,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 7.64,
+        "frame": 231,
+        "track_id": 31,
+        "class": "car",
+        "direction": "b",
+        "direction_label": "Away from camera"
+      },
+      {
+        "time_s": 8.927,
+        "frame": 270,
+        "track_id": 13,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 9.032,
+        "frame": 275,
+        "track_id": 20,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 9.396,
+        "frame": 284,
+        "track_id": 35,
+        "class": "car",
+        "direction": "b",
+        "direction_label": "Away from camera"
+      },
+      {
+        "time_s": 10.139,
+        "frame": 309,
+        "track_id": 28,
+        "class": "car",
+        "direction": "b",
+        "direction_label": "Away from camera"
+      },
+      {
+        "time_s": 10.959,
+        "frame": 331,
+        "track_id": 33,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 11.302,
+        "frame": 343,
+        "track_id": 30,
+        "class": "truck",
+        "direction": "b",
+        "direction_label": "Away from camera"
+      },
+      {
+        "time_s": 12.011,
+        "frame": 365,
+        "track_id": 29,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 12.874,
+        "frame": 388,
+        "track_id": 37,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 14.016,
+        "frame": 424,
+        "track_id": 34,
+        "class": "car",
+        "direction": "b",
+        "direction_label": "Away from camera"
+      },
+      {
+        "time_s": 14.866,
+        "frame": 449,
+        "track_id": 36,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 15.2,
+        "frame": 458,
+        "track_id": 15,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 15.847,
+        "frame": 477,
+        "track_id": 47,
+        "class": "car",
+        "direction": "b",
+        "direction_label": "Away from camera"
+      },
+      {
+        "time_s": 17.403,
+        "frame": 525,
+        "track_id": 42,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 17.525,
+        "frame": 529,
+        "track_id": 41,
+        "class": "car",
+        "direction": "b",
+        "direction_label": "Away from camera"
+      },
+      {
+        "time_s": 18.25,
+        "frame": 549,
+        "track_id": 51,
+        "class": "car",
+        "direction": "b",
+        "direction_label": "Away from camera"
+      },
+      {
+        "time_s": 19.179,
+        "frame": 578,
+        "track_id": 40,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 19.5,
+        "frame": 588,
+        "track_id": 49,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 21.661,
+        "frame": 652,
+        "track_id": 57,
+        "class": "car",
+        "direction": "b",
+        "direction_label": "Away from camera"
+      },
+      {
+        "time_s": 21.715,
+        "frame": 654,
+        "track_id": 48,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 22.093,
+        "frame": 665,
+        "track_id": 50,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 22.122,
+        "frame": 666,
+        "track_id": 54,
+        "class": "car",
+        "direction": "b",
+        "direction_label": "Away from camera"
+      },
+      {
+        "time_s": 23.973,
+        "frame": 722,
+        "track_id": 55,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 24.721,
+        "frame": 745,
+        "track_id": 59,
+        "class": "car",
+        "direction": "b",
+        "direction_label": "Away from camera"
+      },
+      {
+        "time_s": 24.967,
+        "frame": 751,
+        "track_id": 62,
+        "class": "car",
+        "direction": "b",
+        "direction_label": "Away from camera"
+      },
+      {
+        "time_s": 24.997,
+        "frame": 752,
+        "track_id": 56,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 25.574,
+        "frame": 769,
+        "track_id": 67,
+        "class": "car",
+        "direction": "b",
+        "direction_label": "Away from camera"
+      },
+      {
+        "time_s": 26.798,
+        "frame": 806,
+        "track_id": 60,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 27.548,
+        "frame": 830,
+        "track_id": 52,
+        "class": "bus",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 28.036,
+        "frame": 844,
+        "track_id": 65,
+        "class": "car",
+        "direction": "b",
+        "direction_label": "Away from camera"
+      },
+      {
+        "time_s": 28.565,
+        "frame": 860,
+        "track_id": 63,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      },
+      {
+        "time_s": 29.149,
+        "frame": 876,
+        "track_id": 70,
+        "class": "car",
+        "direction": "b",
+        "direction_label": "Away from camera"
+      },
+      {
+        "time_s": 29.94,
+        "frame": 901,
+        "track_id": 66,
+        "class": "car",
+        "direction": "a",
+        "direction_label": "Towards camera"
+      }
+    ]
+  },
+  "stationary": {
+    "threshold_s": 3.0,
+    "episodes": 4,
+    "total_stationary_s": 47.63,
+    "items": [
+      {
+        "track_id": 4,
+        "class": "truck",
+        "start_s": 1.367,
+        "end_s": 9.6,
+        "stationary_s": 6.3,
+        "merged_runs": 2
+      },
+      {
+        "track_id": 24,
+        "class": "car",
+        "start_s": 3.767,
+        "end_s": 30.367,
+        "stationary_s": 24.8,
+        "merged_runs": 4
+      },
+      {
+        "track_id": 4,
+        "class": "truck",
+        "start_s": 10.267,
+        "end_s": 23.633,
+        "stationary_s": 12.87,
+        "merged_runs": 1
+      },
+      {
+        "track_id": 10,
+        "class": "car",
+        "start_s": 23.033,
+        "end_s": 26.667,
+        "stationary_s": 3.67,
+        "merged_runs": 0
+      }
+    ]
+  },
+  "tracks": {
+    "confirmed_track_ids": 74,
+    "tracks_with_gaps": 44,
+    "reappearances_after_gap": 287,
+    "median_track_duration_s": 7.52,
+    "short_tracks_under_0_5s": 2,
+    "by_stable_class": {
+      "car": 62,
+      "motorcycle": 1,
+      "bus": 2,
+      "truck": 9
+    },
+    "class_flicker_tracks": 38
+  },
+  "peak_visible_tracks": 27,
+  "crossing_diagnostics": {
+    "side_changes_outside_segment": 2,
+    "side_changes_outside_region": 0,
+    "initial_side_established": 74,
+    "started_in_deadband": 0,
+    "pending_cancelled": 0,
+    "box_jump_pairs_dropped": 0,
+    "duplicate_tracks_dropped": 0
+  },
+  "camera_motion": {
+    "max_displacement_px": 84.3,
+    "max_displacement_frac_of_diagonal": 0.0574,
+    "final_offset_px": [
+      58.8,
+      -59.8
+    ],
+    "scale_range": [
+      0.9969,
+      1.0009
+    ],
+    "unreliable_frames": 0,
+    "median_inliers": 309,
+    "camera_moved": true,
+    "seconds": 6.49,
+    "analysis_scale": 0.5,
+    "compensated": [
+      "stationary_estimate"
+    ],
+    "level": "moderate",
+    "warning": "The camera moved by up to 84 px (5.7% of the frame diagonal) during the clip. The stationary estimate compensates for global camera motion. Crossings, tracks in view and the heatmap use image coordinates, so the counting line is fixed to the image, not to the road."
+  },
+  "heatmap": {
+    "definition": "Sum over frames of one frame-duration (s) at each in-region track anchor (bottom-centre of box), on a grid 4x coarser than the working frame; Gaussian smoothed (sigma 3 cells); colour scaled to the 99th percentile of non-zero smoothed values and clipped.",
+    "mode": "cumulative over the whole clip (the video overlay shows cumulative-to-current-time)",
+    "total_vehicle_seconds": 647.53
+  },
+  "processing": {
+    "detector_frames": 912,
+    "processing_fps": 3.33,
+    "detections_reused": true
+  },
+  "definitions": {
+    "crossing": "A crossing is counted when a tracked box's anchor (bottom-centre) moves from one side of the finite counting segment to the other. The first side a track is seen on is never counted. Positions within a deadband of 8.8 px of the line carry no side information, and the new side must persist for 0.1 s of video time. The path between the last old-side and first new-side observation must intersect the segment itself (not its extension). An endpoint drawn within 1.5% of the frame edge is extended just past the edge, so boxes cut off by the frame (anchor clamped to the border) still count. With a region set, the crossing point must lie inside it. Two tracker artefacts are removed: a track that crosses back within 1 s (its box jumped to a neighbouring vehicle and back) loses both events, and a second track crossing the same way at the same place within 0.25 s (two boxes on one vehicle) is not counted again. Both are reported under crossing_diagnostics.",
+    "direction_a": "Crossing from the negative to the positive side of A->B (arrow shown in the editor) - label: Towards camera",
+    "direction_b": "Crossing from the positive to the negative side of A->B - label: Away from camera",
+    "visible_tracks": "Confirmed tracks (tracker id assigned) whose anchor is inside the region (or anywhere if no region) in that frame. Not unique real-world vehicles.",
+    "stable_class": "Confidence-weighted majority of the per-frame detector class over the track's lifetime.",
+    "stationary_estimate": "A track is stationary when its smoothed anchor moves <= 0.08 box-heights per 1 s window. Time accumulates one frame duration per observed stationary frame (none while the track is missing) and starts once the window criterion is met, so it under-estimates stopped time by up to 1 s. Episodes >= 3 s are reported. When camera-motion compensation is on (default), anchors are first mapped into the reference frame's coordinates with a per-frame similarity transform estimated from background features, so camera drift or shake is not mistaken for vehicle motion. A stop ends only when motion exceeds twice the limit (hysteresis). For boxes cut off by the frame edge, motion is measured from the free edges. A stop of the same track that resumes within 3 s at the same place (within half a box height) continues the earlier episode, because passing traffic briefly occludes it; different tracks are never merged. This does not indicate engine idling or parking.",
+    "time": "Video time t = frame_index / fps of the constant-frame-rate working copy, not processing wall-clock time.",
+    "ids": "Track IDs are temporary. Occlusion or missed detections can split one vehicle into several IDs (possibly missing or double-counting a crossing) or, rarely, swap IDs between vehicles.",
+    "heatmap": "Sum over frames of one frame-duration (s) at each in-region track anchor (bottom-centre of box), on a grid 4x coarser than the working frame; Gaussian smoothed (sigma 3 cells); colour scaled to the 99th percentile of non-zero smoothed values and clipped. Mode: cumulative over the whole clip (the video overlay shows cumulative-to-current-time)."
+  },
+  "limitations": [
+    "Counts are line crossings by tracked boxes, not verified unique vehicles.",
+    "ID switches and fragmented tracks after occlusion can miss or double-count crossings.",
+    "Class labels come from a COCO-pretrained detector; vans/pickups are often labelled 'truck' or 'car'.",
+    "Small or distant vehicles may be missed at the chosen detector resolution.",
+    "No speed, distance or calibrated measurement is produced."
+  ]
+}

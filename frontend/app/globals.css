@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+/* Palette mirrors backend/traffic_orchestra/style.py */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, monospace;
+
+  --color-ink-950: #0b0e12;
+  --color-ink-900: #0e1115;
+  --color-ink-850: #12161c;
+  --color-ink-800: #151a21;
+  --color-ink-700: #1c222b;
+  --color-ink-600: #232a35;
+  --color-ink-500: #343d4b;
+  --color-ink-400: #5b6676;
+  --color-ink-300: #8b96a5;
+  --color-ink-200: #b8c1cc;
+  --color-ink-100: #e6edf3;
+
+  --color-cyan: #22d3ee;
+  --color-violet: #a78bfa;
+  --color-amber: #fbbf24;
+  --color-danger: #f87171;
+  --color-ok: #34d399;
+
+  --animate-pulse-soft: pulse-soft 2.4s ease-in-out infinite;
+  @keyframes pulse-soft {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+}
+
+html, body {
+  background: var(--color-ink-950);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-cyan);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-cyan) 35%, transparent);
+}
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* Range inputs */
+input[type="range"] {
+  accent-color: var(--color-cyan);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

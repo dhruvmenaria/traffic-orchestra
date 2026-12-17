@@ -1,0 +1,45 @@
+{
+  "torch": "2.16.0+cpu",
+  "threads": 6,
+  "device": "cpu",
+  "model_load_s": 66.68,
+  "rss_after_load_mb": 773,
+  "frames": 60,
+  "src_fps": 30.0,
+  "src_size": [
+    1280,
+    720
+  ],
+  "detector_shape": 384,
+  "threshold": 0.4,
+  "infer_ms_median": 171.2,
+  "infer_ms_p90": 221.9,
+  "track_ms_median": 1.04,
+  "detections": 1105,
+  "tracked_rows": 566,
+  "unique_ids": 12,
+  "classes_seen": {
+    "car": 865,
+    "truck": 201,
+    "motorcycle": 38,
+    "bus": 1
+  },
+  "peak_rss_mb": 411,
+  "encoder_rc": 0,
+  "output_probe": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 1280,
+        "height": 720,
+        "pix_fmt": "yuv420p",
+        "nb_frames": "60"
+      }
+    ],
+    "format": {
+      "duration": "2.000000"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "device": "cpu",
+  "torch": "2.16.0+cpu",
+  "cpu": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+  "threads": 6,
+  "model_load_s": 3.07,
+  "frames": 20,
+  "runs": [
+    {
+      "shape": 384,
+      "mode": "model.inference(compile=False) snapshot (compile=True failed: torch.jit.trace missing in torch 2.16)",
+      "ms_median": 166.5,
+      "ms_p90": 181.1,
+      "fps_equiv": 6.01,
+      "vehicles_per_frame_conf>=0.3": 26.3,
+      "vehicles_per_frame_conf>=0.5": 14.8,
+      "conf_quartiles": [
+        0.41,
+        0.55,
+        0.74
+      ]
+    }
+  ]
+}

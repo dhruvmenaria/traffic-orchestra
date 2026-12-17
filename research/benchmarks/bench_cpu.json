@@ -1,0 +1,66 @@
+{
+  "device": "cpu",
+  "torch": "2.16.0+cpu",
+  "cpu": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+  "threads": 6,
+  "model_load_s": 3.25,
+  "frames": 20,
+  "runs": [
+    {
+      "shape": 384,
+      "mode": "eager",
+      "ms_median": 168.4,
+      "ms_p90": 171.9,
+      "fps_equiv": 5.94,
+      "vehicles_per_frame_conf>=0.3": 26.3,
+      "vehicles_per_frame_conf>=0.5": 14.8,
+      "conf_quartiles": [
+        0.41,
+        0.55,
+        0.74
+      ]
+    },
+    {
+      "shape": 512,
+      "mode": "eager",
+      "ms_median": 308.8,
+      "ms_p90": 325.0,
+      "fps_equiv": 3.24,
+      "vehicles_per_frame_conf>=0.3": 29.6,
+      "vehicles_per_frame_conf>=0.5": 17.4,
+      "conf_quartiles": [
+        0.41,
+        0.55,
+        0.73
+      ]
+    },
+    {
+      "shape": 576,
+      "mode": "eager",
+      "ms_median": 424.5,
+      "ms_p90": 444.4,
+      "fps_equiv": 2.36,
+      "vehicles_per_frame_conf>=0.3": 30.1,
+      "vehicles_per_frame_conf>=0.5": 17.2,
+      "conf_quartiles": [
+        0.4,
+        0.55,
+        0.74
+      ]
+    },
+    {
+      "shape": 704,
+      "mode": "eager",
+      "ms_median": 657.6,
+      "ms_p90": 710.2,
+      "fps_equiv": 1.52,
+      "vehicles_per_frame_conf>=0.3": 30.7,
+      "vehicles_per_frame_conf>=0.5": 17.9,
+      "conf_quartiles": [
+        0.41,
+        0.55,
+        0.71
+      ]
+    }
+  ]
+}

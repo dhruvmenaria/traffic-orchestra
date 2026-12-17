@@ -1,0 +1,53 @@
+{
+  "device": "cuda",
+  "torch": "2.14.1+cu130",
+  "cpu": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+  "threads": 6,
+  "model_load_s": 3.8,
+  "frames": 20,
+  "runs": [
+    {
+      "shape": 384,
+      "mode": "eager",
+      "ms_median": 24.0,
+      "ms_p90": 25.6,
+      "fps_equiv": 41.63,
+      "vehicles_per_frame_conf>=0.3": 26.3,
+      "vehicles_per_frame_conf>=0.5": 14.8,
+      "conf_quartiles": [
+        0.41,
+        0.55,
+        0.74
+      ]
+    },
+    {
+      "shape": 512,
+      "mode": "eager",
+      "ms_median": 38.5,
+      "ms_p90": 43.1,
+      "fps_equiv": 26.0,
+      "vehicles_per_frame_conf>=0.3": 29.5,
+      "vehicles_per_frame_conf>=0.5": 17.4,
+      "conf_quartiles": [
+        0.41,
+        0.55,
+        0.73
+      ]
+    },
+    {
+      "shape": 576,
+      "mode": "eager",
+      "ms_median": 45.5,
+      "ms_p90": 48.0,
+      "fps_equiv": 21.99,
+      "vehicles_per_frame_conf>=0.3": 30.2,
+      "vehicles_per_frame_conf>=0.5": 17.3,
+      "conf_quartiles": [
+        0.4,
+        0.55,
+        0.73
+      ]
+    }
+  ],
+  "gpu": "NVIDIA GeForce RTX 2050"
+}
