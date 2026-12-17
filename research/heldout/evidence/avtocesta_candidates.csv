@@ -1,0 +1,14 @@
+time_s,frame,track_id,class,direction,direction_label,status,reason,related_track,entry_rate_box_heights_per_s,x_px,y_px
+0.924,30,0,car,a,Towards camera,counted,,,4.3,741.2,467.1
+2.633,81,4,car,a,Towards camera,counted,,,3.6,745.7,465.0
+4.698,143,12,car,a,Towards camera,counted,,,4.0,666.3,501.9
+5.684,176,13,car,a,Towards camera,suppressed,"duplicate of track 2: same direction 0.04 s apart, boxes overlap IoU 1.00 in the same frame",2,1.5,704.1,484.3
+5.723,176,2,car,a,Towards camera,counted,,,2.0,698.7,486.8
+6.246,190,5,car,a,Towards camera,counted,,,2.9,711.1,481.1
+7.987,242,14,car,a,Towards camera,counted,,,4.1,722.8,475.7
+8.711,264,16,car,a,Towards camera,counted,,,3.4,655.3,507.0
+9.508,290,15,car,a,Towards camera,counted,,,2.9,669.6,500.4
+12.634,381,18,car,a,Towards camera,rejected,"crossed the line's extension, not the segment",,0.0,530.5,564.9
+14.744,444,20,car,a,Towards camera,counted,,,2.9,556.2,553.0
+18.466,557,21,car,a,Towards camera,rejected,"crossed the line's extension, not the segment",,0.0,271.1,685.3
+18.806,567,28,truck,a,Towards camera,counted,,,7.6,560.2,551.1

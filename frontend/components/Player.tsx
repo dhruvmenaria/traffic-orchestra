@@ -139,7 +139,10 @@ export function Player({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      // The seek slider keeps focus after use; route its arrow keys through the player shortcuts (frame / 1 s steps)
+      // instead of the browser's 1-step range behaviour. Other form fields keep their own keys.
+      const isSeek = t?.tagName === "INPUT" && (t as HTMLInputElement).type === "range" && t.getAttribute("aria-label") === "Seek";
+      if (t && !isSeek && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
       if (t && t.closest?.("[role=application]")) return; // the line editor uses arrows itself
       const v = mainRef.current;
       if (!v) return;

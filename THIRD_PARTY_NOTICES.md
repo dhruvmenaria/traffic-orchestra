@@ -58,4 +58,11 @@ The full transitive set is in `uv.lock`. Run `uv pip list` in the environment to
 
 ## Sample footage
 
-See `samples/SOURCES.md`. Two clips are public domain. One is CC BY 4.0, by Joaquim Baeta, and must be attributed.
+See `samples/SOURCES.md` for every clip, its author and licence. In summary:
+- The demo uses only the public-domain E18 Lysaker clip by Kjetil_r.
+- The held-out evidence images in `research/heldout/evidence/` derive from CC BY 3.0 (idioterna) and CC BY-SA
+  3.0 / 4.0 (J.-H. Janßen; Fiver, der Hellseher) clips. Credit them as listed in `samples/SOURCES.md`, and share
+  the BY-SA derivatives alike.
+- The CC BY-NC-ND 4.0 Madison intersection clip (Stephanie Huang) was used for private validation only. It is not
+  in git, and no derivative of it is committed or published.
+- Footage is not redistributed in this repository: `samples/` media files are gitignored.

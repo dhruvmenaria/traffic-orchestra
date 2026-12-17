@@ -1,0 +1,12 @@
+event_type,time_s,counted_at_s,frame,track_id,class,direction,direction_label,x_px,y_px,end_time_s,duration_s
+stationary_episode,5.839,5.839,140,0,car,,,506.0,409.9,20.437,13.89
+crossing,9.008,10.719,257,0,car,a,Towards camera,442.6,482.4,,
+crossing,9.733,9.843,236,8,car,a,Towards camera,285.1,482.4,,
+crossing,10.093,10.177,244,8,car,b,Away from camera,285.7,482.4,,
+crossing,10.469,10.510,252,6,bus,a,Towards camera,284.8,482.4,,
+stationary_episode,11.345,11.345,272,6,bus,,,349.3,413.4,17.392,5.13
+stationary_episode,14.181,14.181,340,9,car,,,886.7,438.9,17.684,3.55
+stationary_episode,14.306,14.306,343,7,bus,,,443.2,387.5,26.068,11.76
+crossing,14.947,16.516,396,7,bus,a,Towards camera,355.9,482.4,,
+stationary_episode,20.312,20.312,487,6,bus,,,352.7,411.8,28.737,7.42
+crossing,27.058,27.527,660,18,car,b,Away from camera,373.7,482.4,,

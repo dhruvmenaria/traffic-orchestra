@@ -1,0 +1,7 @@
+time_s,frame,track_id,class,direction,direction_label,status,reason,related_track,entry_rate_box_heights_per_s,x_px,y_px
+9.008,257,0,car,a,Towards camera,counted,,,0.1,442.6,482.4
+9.733,236,8,car,a,Towards camera,counted,,,1.5,285.1,482.4
+10.093,244,8,car,b,Away from camera,counted,,,1.9,285.7,482.4
+10.469,252,6,bus,a,Towards camera,counted,,,2.8,284.8,482.4
+14.947,396,7,bus,a,Towards camera,counted,,,0.1,355.9,482.4
+27.058,660,18,car,b,Away from camera,counted,,,2.4,373.7,482.4

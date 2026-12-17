@@ -195,7 +195,12 @@ export function drawOverlay(d: DrawArgs): Letterbox {
   if (rc.boxes || rc.labels) {
     ctx.save();
     ctx.font = `600 ${Math.round(12 * Math.max(0.85, s))}px var(--font-inter), system-ui, sans-serif`;
-    for (const r of rows) {
+    // Same rule as the exported video: stationary and nearer (larger) vehicles first; skip a label that would overlap one
+    // already placed (its box is still drawn).
+    const placed: [number, number, number, number][] = [];
+    const ordered = [...rows].sort((p, q) =>
+      (Number(p[7] < d.stationaryThreshold) - Number(q[7] < d.stationaryThreshold)) || ((q[5] - q[3]) - (p[5] - p[3])));
+    for (const r of ordered) {
       const [tid, cls, x1, y1, x2, y2, inr, st] = r;
       const p1 = P(x1, y1);
       const p2 = P(x2, y2);
@@ -214,6 +219,10 @@ export function drawOverlay(d: DrawArgs): Letterbox {
         let ly = p1[1] - th - 2 * pad - 2;
         if (ly < lb.offsetY) ly = p1[1] + 2;
         const lx = Math.min(p1[0], lb.offsetX + lb.contentW - tw - 2 * pad);
+        const rect: [number, number, number, number] = [lx, ly, lx + tw + 2 * pad, ly + th + 2 * pad];
+        const collides = placed.some((q) => rect[0] < q[2] && q[0] < rect[2] && rect[1] < q[3] && q[1] < rect[3]);
+        if (collides) continue;
+        placed.push(rect);
         ctx.fillStyle = col;
         ctx.globalAlpha = 0.92;
         ctx.beginPath();

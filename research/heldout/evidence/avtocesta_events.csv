@@ -1,0 +1,11 @@
+event_type,time_s,counted_at_s,frame,track_id,class,direction,direction_label,x_px,y_px,end_time_s,duration_s
+crossing,0.924,1.000,30,0,car,a,Towards camera,741.2,467.1,,
+crossing,2.633,2.700,81,4,car,a,Towards camera,745.7,465.0,,
+crossing,4.698,4.767,143,12,car,a,Towards camera,666.3,501.9,,
+crossing,5.723,5.867,176,2,car,a,Towards camera,698.7,486.8,,
+crossing,6.246,6.333,190,5,car,a,Towards camera,711.1,481.1,,
+crossing,7.987,8.067,242,14,car,a,Towards camera,722.8,475.7,,
+crossing,8.711,8.800,264,16,car,a,Towards camera,655.3,507.0,,
+crossing,9.508,9.667,290,15,car,a,Towards camera,669.6,500.4,,
+crossing,14.744,14.800,444,20,car,a,Towards camera,556.2,553.0,,
+crossing,18.806,18.900,567,28,truck,a,Towards camera,560.2,551.1,,

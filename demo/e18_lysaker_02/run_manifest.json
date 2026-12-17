@@ -1,7 +1,7 @@
 {
   "app": "Traffic Orchestra",
   "version": "0.1.0",
-  "generated_at_utc": "2026-12-17T20:39:48Z",
+  "generated_at_utc": "2026-12-17T21:35:32Z",
   "source": {
     "sha256": "de192069528f8fa6ccea2439cc7276fe9321af48fc93d84e482210359fe69865",
     "display_name": "e18_lysaker_02.mp4",
@@ -43,7 +43,7 @@
     "device": "cpu",
     "gpu": null,
     "torch": "2.16.0+cpu",
-    "load_seconds": 10.8
+    "load_seconds": 50.23
   },
   "tracker": {
     "implementation": "trackers.ByteTrackTracker",
@@ -57,8 +57,8 @@
     "analysis": {
       "line": {
         "a": [
-          0.5299999972193551,
-          0.4900000494336877
+          0.5300000305870942,
+          0.49000005932042523
         ],
         "b": [
           0.6399999805354855,
@@ -125,15 +125,15 @@
   "timings_s": {
     "normalise": 0.0,
     "detect_track": 0.0,
-    "analytics": 1.49,
-    "render": 32.68,
-    "export_verify": 1.8,
-    "total": 35.97
+    "analytics": 1.81,
+    "render": 36.43,
+    "export_verify": 1.96,
+    "total": 40.2
   },
   "fps": {
     "source_avg": 30.0,
     "working": 30.0,
-    "processing_detect_track": 3.33,
+    "processing_detect_track": 3.52,
     "note": "source = file's average rate; working = normalised analysis rate; processing = frames analysed per wall-clock second (detector + tracker only); playback speed of exports = real time (1x)."
   },
   "audio": "omitted from all exports",
@@ -149,7 +149,7 @@
       "faststart": true,
       "decodes_cleanly": true,
       "audio": false,
-      "size_bytes": 20104756
+      "size_bytes": 19970746
     },
     "comparison.mp4": {
       "codec": "h264",
@@ -162,13 +162,16 @@
       "faststart": true,
       "decodes_cleanly": true,
       "audio": false,
-      "size_bytes": 18035002
+      "size_bytes": 17989474
     },
     "events.csv": {
-      "size_bytes": 2945
+      "size_bytes": 3309
+    },
+    "candidates.csv": {
+      "size_bytes": 3093
     },
     "summary.json": {
-      "size_bytes": 16208
+      "size_bytes": 18213
     },
     "heatmap.png": {
       "size_bytes": 1208774

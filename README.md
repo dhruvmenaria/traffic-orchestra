@@ -9,16 +9,18 @@ Everything runs on your computer. No cloud service, paid API or LLM is involved.
 
 ![Comparison export: original and annotated views with live counters and the crossing score](demo/e18_lysaker_02/preview.jpg)
 
-> Demo outputs for public-domain footage are in [`demo/e18_lysaker_02/`](demo/e18_lysaker_02/).
+> Demo outputs for public-domain footage are in [`demo/`](demo/README.md). The 29.6 s portfolio clip,
+> `demo/traffic_orchestra_demo.mp4`, is built by `scripts/make_demo.py`. It is not in git: build it locally or attach
+> it to a release.
 
 ## What it measures (and what it doesn't)
 
 | Measure | Definition |
 |---|---|
-| **Line crossings** | A tracked box's anchor (bottom-centre) moves from one side of the **finite** segment you drew to the other. The first side a track is seen on is never counted. A deadband (0.6% of the frame diagonal) and a 0.1 s confirmation suppress jitter. A later crossing in the opposite direction is a new event. Two tracker artefacts are removed: a box that jumps across the line and back within 1 s, and two tracks crossing together at the same spot (two boxes on one vehicle). |
+| **Line crossings** | A tracked box's anchor (bottom-centre) moves from one side of the **finite** segment you drew to the other. The first side a track is seen on is never counted. A deadband (0.6% of the frame diagonal) and a 0.1 s confirmation suppress jitter. A later crossing in the opposite direction is a new event. Two tracker artefacts are removed, only with positive evidence: a box that **jumps** across the line and straight back within 1 s (both crossings at box-jump speed), and a second track crossing the same way within 0.25 s **whose box overlaps the first in the same frame** (IoU ≥ 0.7, i.e. two boxes on one vehicle). Close followers, side-by-side vehicles, motorcycles beside cars and smooth reversals all count. Every side change is listed in `candidates.csv` with the reason it was or was not counted. |
 | **Direction A / B** | A is the cyan arrow drawn in the editor, B the violet one. You can rename both. |
 | **Tracks in view** | Tracks with a confirmed ID in the current frame (inside the region, if one is set). **These are not unique real-world vehicles.** |
-| **Stationary estimate** | The smoothed anchor moves ≤ 0.08 box-heights per 1 s window; an episode ends only above 2× that. Time accumulates in video time and stops while the track is missing. It under-estimates stopped time by up to one window. Camera drift and shake are estimated from the background and removed first (switchable under *Advanced*). Boxes cut off by the frame edge are measured from their free edges. A stop of the same track that briefly passing traffic interrupted is joined back together. **Episodes are not vehicles:** an ID switch can split one stop across several IDs. On small, distant vehicles it **can't tell stopped from crawling** below about 0.1 box-heights/s. **It does not indicate engine idling or parking.** |
+| **Stationary episodes** | A stretch of time during which one track ID is stationary: the smoothed anchor moves ≤ 0.08 box-heights per 1 s window; an episode ends only above 2× that. Time accumulates in video time and stops while the track is missing. It under-estimates stopped time by up to one window. Camera drift and shake are estimated from the background and removed first (switchable under *Advanced*). Boxes cut off by the frame edge are measured from their free edges. A stop of the same track that briefly passing traffic interrupted is joined back together. **Episodes are not unique stopped vehicles:** occlusion or an ID switch can fragment one vehicle's stop into several episodes under different IDs, and a vehicle that stops twice has two. On small, distant vehicles it **can't tell stopped from crawling** below about 0.1 box-heights/s. **It does not indicate engine idling or parking.** |
 | **Heatmap** | Cumulative **image-space occupancy**: vehicle-seconds of anchors per cell, smoothed and scaled to the 99th percentile. **It is not traffic density, speed or risk.** Perspective makes distant areas look denser. |
 
 Not provided: speeds (no calibration), licence plates, faces, accident prediction or live monitoring.
@@ -28,10 +30,21 @@ The app analyses **uploaded videos**. On-screen it says "processing" and "playba
 - Occlusion can split one vehicle into several track IDs, or swap IDs, so a crossing can be missed or double-counted.
 - COCO classes are coarse: vans and cars with trailers often come out as "truck".
 - Small, distant vehicles may be missed at the default detector size.
-- The app assumes a fixed camera. It estimates camera motion and warns when it finds any: a notice for slow drift, and "treat everything as approximate" for panning or handheld footage. Only the stationary estimate is compensated. The counting line stays fixed to the image, not the road.
-
-See [RESEARCH.md](RESEARCH.md) §9–9c for what was found on real footage: a motorway clip and a signalised intersection.
+- The app assumes a fixed camera. It estimates camera motion and warns when it finds any: a notice for slow drift, and "treat everything as approximate" for panning or handheld footage. **Only stationary episodes are compensated.** The counting line, tracks in view and heatmap stay in image coordinates, so the line is fixed to the image, not the road. When motion is detected, this is stated in the live panel, the final summary, the footer of `comparison.mp4` and the counter panel of `annotated.mp4`.
+- Camera-motion estimation needs static background texture. At night it can be unreliable (RESEARCH.md §9e).
 - When placing the line, don't end it where vehicles queue and overlap, and keep it off adjacent roads you don't want to count.
+
+## How it was evaluated
+
+| Clips | Role | What it shows |
+|---|---|---|
+| E18 Lysaker (02), public domain | **Development / tuning.** Rules and settings were developed against it | Counts match a blind manual count (25/19). This is a **regression check, not validation** |
+| Madison Ave intersection A/B, CC BY-NC-ND (private use only) | **Tuning** of the stationary and artefact rules | Every stationary episode reviewed by eye; artefact rules derived here |
+| A4 Bautzen (day), Avtocesta (night), Wikimedia Commons, CC BY-SA 4.0 / CC BY 3.0 | **Held-out.** Code frozen at commit `3366188` before they were opened; manual counts made blind | A4: 1 TP, 1 missed (occlusion), 0 FP. Avtocesta: 9 TP, 3 missed (clip start, ID switch, glare), 0 FP, 1 ambiguous |
+
+**No accuracy score is claimed.** The held-out sample is three short clips, one of them excluded because of a
+line-placement error, with one annotator. See [RESEARCH.md](RESEARCH.md) §9–9f and
+[`research/heldout/RESULTS.md`](research/heldout/RESULTS.md) for every event, the misses and the evidence images.
 
 ## Quick start — Windows (PowerShell)
 
@@ -75,8 +88,12 @@ On Linux, run `uv pip install --python .venv/bin/python --reinstall torch torchv
 Don't run `uv sync` afterwards, because it restores the locked CPU wheels. That is also how to go back to CPU:
 `uv sync --frozen`.
 
-GPU was tested with torch 2.14.1+cu130 on an RTX 2050 (4 GB). On a 30 s 720p clip, detection and tracking ran at
-25 frames/s, against about 3.5 frames/s on a 6-core i5 CPU.
+**Tested configurations.**
+- CPU: the locked torch 2.16.0+cpu on an Intel i5-11400H (Windows 11). Tested end-to-end from a fresh clone with the
+  commands above, at 3.5 frames/s for detection and tracking.
+- GPU: an NVIDIA GeForce RTX 2050 laptop GPU (4 GB), driver 592 / CUDA 13.1, torch 2.14.1+cu130, set up with
+  `enable-gpu.ps1`. It ran at 25–29 frames/s.
+- Not tested: any other GPU, `setup.sh`/`run.sh`, and Linux/macOS in general.
 
 ## Using it
 
@@ -98,7 +115,8 @@ GPU was tested with torch 2.14.1+cu130 on an RTX 2050 (4 GB). On a 30 s 720p cli
    - Keyboard: <kbd>Space</kbd> play/pause, <kbd>←</kbd>/<kbd>→</kbd> step one frame, <kbd>Shift</kbd> plus arrow moves 1 s.
 7. **Edit and re-run.** Changing the line, region or thresholds re-uses cached detections, so it only re-measures
    and re-renders. Changing only the overlays enables *Re-render exports*.
-8. **Download** `comparison.mp4`, `annotated.mp4`, `events.csv`, `summary.json`, `heatmap.png` and `run_manifest.json`.
+8. **Download** `comparison.mp4`, `annotated.mp4`, `events.csv`, `candidates.csv`, `summary.json`, `heatmap.png` and
+   `run_manifest.json`.
    *Jobs → Delete* removes all of a job's files.
 
 ### Outputs
@@ -107,8 +125,9 @@ GPU was tested with torch 2.14.1+cu130 on an RTX 2050 (4 GB). On a 30 s 720p cli
 |---|---|
 | `comparison.mp4` | 1920×1080 H.264 (yuv420p, fast-start). Original and annotated views, with counters that update as crossings happen, never final totals early. |
 | `annotated.mp4` | The working resolution with overlays and a small counter display |
-| `events.csv` | One row per crossing (time, frame, track, stable class, direction) and per stationary episode |
-| `summary.json` | Totals by direction and class, events, stationary episodes, track statistics, diagnostics, the definitions above, limitations |
+| `events.csv` | One row per counted crossing and per stationary episode. `time_s` is the interpolated crossing time; `counted_at_s` (= frame / fps) is when the count was confirmed, typically 0.05–0.25 s later. Episodes have `end_time_s` and `duration_s` |
+| `candidates.csv` | Every side change of every track: `counted`, `suppressed` (box-jump pair, duplicate track) or `rejected` (line extension, outside the region), with the reason, related track and entry rate |
+| `summary.json` | Totals by direction and class, events, stationary episodes, candidate totals, track statistics, camera motion, diagnostics, the definitions above, limitations |
 | `heatmap.png` | Cumulative occupancy over a representative frame, with a legend |
 | `run_manifest.json` | Source SHA-256, input metadata, model, checkpoint MD5, dependency versions, settings, resolutions, timings, source/working/processing frame rates, verification of both videos |
 
@@ -135,6 +154,7 @@ GPU was tested with torch 2.14.1+cu130 on an RTX 2050 (4 GB). On a 30 s 720p cli
 ```powershell
 .\.venv\Scripts\python.exe -m traffic_orchestra process samples\e18_lysaker_02.mp4 --line 0.53,0.49,0.64,0.99 --label-a "Towards camera" --label-b "Away from camera"
 .\.venv\Scripts\python.exe -m traffic_orchestra rerun <job_id>    # reuses detections
+.\.venv\Scripts\python.exe -m traffic_orchestra verify <job_id>   # re-checks durations, timestamps, CSV/JSON totals
 ```
 
 ## Architecture
@@ -172,7 +192,8 @@ The test fixtures in `backend/tests/fixtures.py` and the stub detector in `test_
 measurement logic and plumbing, not the model. Real-footage checks are described in RESEARCH.md §9.
 
 Scripts: `scripts/spike.py` and `bench_detector.py` (benchmarks), `slit_scan.py`, `validation_tiles.py` and
-`stationary_review.py` (manual validation aids, using camera-stabilised crops), `reliability_check.py` (live cancel/restart checks).
+`stationary_review.py` (manual validation aids, using camera-stabilised crops), `reliability_check.py` (live cancel/restart checks),
+`make_demo.py` (the portfolio clip with its test-scope end card).
 
 ## Notes
 

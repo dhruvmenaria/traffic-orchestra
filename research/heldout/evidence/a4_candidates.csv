@@ -1,0 +1,2 @@
+time_s,frame,track_id,class,direction,direction_label,status,reason,related_track,entry_rate_box_heights_per_s,x_px,y_px
+3.802,115,3,truck,b,Rightwards,counted,,,3.4,793.6,401.1

@@ -30,8 +30,8 @@
       "endpoint B was within 1.5% of the frame edge and was extended past it"
     ],
     "a_norm": [
-      0.5299999972193551,
-      0.4900000494336877
+      0.5300000305870942,
+      0.49000005932042523
     ],
     "b_norm": [
       0.6399999805354855,
@@ -70,6 +70,7 @@
     "events": [
       {
         "time_s": 0.91,
+        "counted_at_s": 0.967,
         "frame": 29,
         "track_id": 14,
         "class": "motorcycle",
@@ -78,6 +79,7 @@
       },
       {
         "time_s": 1.058,
+        "counted_at_s": 1.133,
         "frame": 34,
         "track_id": 9,
         "class": "car",
@@ -86,6 +88,7 @@
       },
       {
         "time_s": 1.706,
+        "counted_at_s": 1.833,
         "frame": 55,
         "track_id": 7,
         "class": "car",
@@ -94,6 +97,7 @@
       },
       {
         "time_s": 2.216,
+        "counted_at_s": 2.3,
         "frame": 69,
         "track_id": 12,
         "class": "car",
@@ -102,6 +106,7 @@
       },
       {
         "time_s": 2.668,
+        "counted_at_s": 2.9,
         "frame": 87,
         "track_id": 1,
         "class": "car",
@@ -110,6 +115,7 @@
       },
       {
         "time_s": 3.275,
+        "counted_at_s": 3.4,
         "frame": 102,
         "track_id": 17,
         "class": "car",
@@ -118,6 +124,7 @@
       },
       {
         "time_s": 4.827,
+        "counted_at_s": 4.9,
         "frame": 147,
         "track_id": 19,
         "class": "car",
@@ -126,6 +133,7 @@
       },
       {
         "time_s": 5.126,
+        "counted_at_s": 5.233,
         "frame": 157,
         "track_id": 11,
         "class": "car",
@@ -134,6 +142,7 @@
       },
       {
         "time_s": 5.328,
+        "counted_at_s": 5.4,
         "frame": 162,
         "track_id": 26,
         "class": "car",
@@ -142,6 +151,7 @@
       },
       {
         "time_s": 6.575,
+        "counted_at_s": 6.633,
         "frame": 199,
         "track_id": 23,
         "class": "car",
@@ -150,6 +160,7 @@
       },
       {
         "time_s": 7.395,
+        "counted_at_s": 7.533,
         "frame": 226,
         "track_id": 21,
         "class": "car",
@@ -158,6 +169,7 @@
       },
       {
         "time_s": 7.64,
+        "counted_at_s": 7.7,
         "frame": 231,
         "track_id": 31,
         "class": "car",
@@ -166,6 +178,7 @@
       },
       {
         "time_s": 8.927,
+        "counted_at_s": 9.0,
         "frame": 270,
         "track_id": 13,
         "class": "car",
@@ -174,6 +187,7 @@
       },
       {
         "time_s": 9.032,
+        "counted_at_s": 9.167,
         "frame": 275,
         "track_id": 20,
         "class": "car",
@@ -182,6 +196,7 @@
       },
       {
         "time_s": 9.396,
+        "counted_at_s": 9.467,
         "frame": 284,
         "track_id": 35,
         "class": "car",
@@ -190,6 +205,7 @@
       },
       {
         "time_s": 10.139,
+        "counted_at_s": 10.3,
         "frame": 309,
         "track_id": 28,
         "class": "car",
@@ -198,6 +214,7 @@
       },
       {
         "time_s": 10.959,
+        "counted_at_s": 11.033,
         "frame": 331,
         "track_id": 33,
         "class": "car",
@@ -206,6 +223,7 @@
       },
       {
         "time_s": 11.302,
+        "counted_at_s": 11.433,
         "frame": 343,
         "track_id": 30,
         "class": "truck",
@@ -214,6 +232,7 @@
       },
       {
         "time_s": 12.011,
+        "counted_at_s": 12.167,
         "frame": 365,
         "track_id": 29,
         "class": "car",
@@ -222,6 +241,7 @@
       },
       {
         "time_s": 12.874,
+        "counted_at_s": 12.933,
         "frame": 388,
         "track_id": 37,
         "class": "car",
@@ -230,6 +250,7 @@
       },
       {
         "time_s": 14.016,
+        "counted_at_s": 14.133,
         "frame": 424,
         "track_id": 34,
         "class": "car",
@@ -238,6 +259,7 @@
       },
       {
         "time_s": 14.866,
+        "counted_at_s": 14.967,
         "frame": 449,
         "track_id": 36,
         "class": "car",
@@ -246,6 +268,7 @@
       },
       {
         "time_s": 15.2,
+        "counted_at_s": 15.267,
         "frame": 458,
         "track_id": 15,
         "class": "car",
@@ -254,6 +277,7 @@
       },
       {
         "time_s": 15.847,
+        "counted_at_s": 15.9,
         "frame": 477,
         "track_id": 47,
         "class": "car",
@@ -262,6 +286,7 @@
       },
       {
         "time_s": 17.403,
+        "counted_at_s": 17.5,
         "frame": 525,
         "track_id": 42,
         "class": "car",
@@ -270,6 +295,7 @@
       },
       {
         "time_s": 17.525,
+        "counted_at_s": 17.633,
         "frame": 529,
         "track_id": 41,
         "class": "car",
@@ -278,6 +304,7 @@
       },
       {
         "time_s": 18.25,
+        "counted_at_s": 18.3,
         "frame": 549,
         "track_id": 51,
         "class": "car",
@@ -286,6 +313,7 @@
       },
       {
         "time_s": 19.179,
+        "counted_at_s": 19.267,
         "frame": 578,
         "track_id": 40,
         "class": "car",
@@ -294,6 +322,7 @@
       },
       {
         "time_s": 19.5,
+        "counted_at_s": 19.6,
         "frame": 588,
         "track_id": 49,
         "class": "car",
@@ -302,6 +331,7 @@
       },
       {
         "time_s": 21.661,
+        "counted_at_s": 21.733,
         "frame": 652,
         "track_id": 57,
         "class": "car",
@@ -310,6 +340,7 @@
       },
       {
         "time_s": 21.715,
+        "counted_at_s": 21.8,
         "frame": 654,
         "track_id": 48,
         "class": "car",
@@ -318,6 +349,7 @@
       },
       {
         "time_s": 22.093,
+        "counted_at_s": 22.167,
         "frame": 665,
         "track_id": 50,
         "class": "car",
@@ -326,6 +358,7 @@
       },
       {
         "time_s": 22.122,
+        "counted_at_s": 22.2,
         "frame": 666,
         "track_id": 54,
         "class": "car",
@@ -334,6 +367,7 @@
       },
       {
         "time_s": 23.973,
+        "counted_at_s": 24.067,
         "frame": 722,
         "track_id": 55,
         "class": "car",
@@ -342,6 +376,7 @@
       },
       {
         "time_s": 24.721,
+        "counted_at_s": 24.833,
         "frame": 745,
         "track_id": 59,
         "class": "car",
@@ -350,6 +385,7 @@
       },
       {
         "time_s": 24.967,
+        "counted_at_s": 25.033,
         "frame": 751,
         "track_id": 62,
         "class": "car",
@@ -358,6 +394,7 @@
       },
       {
         "time_s": 24.997,
+        "counted_at_s": 25.067,
         "frame": 752,
         "track_id": 56,
         "class": "car",
@@ -366,6 +403,7 @@
       },
       {
         "time_s": 25.574,
+        "counted_at_s": 25.633,
         "frame": 769,
         "track_id": 67,
         "class": "car",
@@ -374,6 +412,7 @@
       },
       {
         "time_s": 26.798,
+        "counted_at_s": 26.867,
         "frame": 806,
         "track_id": 60,
         "class": "car",
@@ -382,6 +421,7 @@
       },
       {
         "time_s": 27.548,
+        "counted_at_s": 27.667,
         "frame": 830,
         "track_id": 52,
         "class": "bus",
@@ -390,6 +430,7 @@
       },
       {
         "time_s": 28.036,
+        "counted_at_s": 28.133,
         "frame": 844,
         "track_id": 65,
         "class": "car",
@@ -398,6 +439,7 @@
       },
       {
         "time_s": 28.565,
+        "counted_at_s": 28.667,
         "frame": 860,
         "track_id": 63,
         "class": "car",
@@ -406,6 +448,7 @@
       },
       {
         "time_s": 29.149,
+        "counted_at_s": 29.2,
         "frame": 876,
         "track_id": 70,
         "class": "car",
@@ -414,6 +457,7 @@
       },
       {
         "time_s": 29.94,
+        "counted_at_s": 30.033,
         "frame": 901,
         "track_id": 66,
         "class": "car",
@@ -423,6 +467,7 @@
     ]
   },
   "stationary": {
+    "note": "Stationary EPISODES, not unique stopped vehicles: occlusion can re-assign a track ID, so one vehicle's stop can appear as several episodes under different IDs.",
     "threshold_s": 3.0,
     "episodes": 4,
     "total_stationary_s": 47.63,
@@ -485,6 +530,12 @@
     "box_jump_pairs_dropped": 0,
     "duplicate_tracks_dropped": 0
   },
+  "crossing_candidates": {
+    "total": 46,
+    "counted": 44,
+    "rejected": 2,
+    "note": "candidates.csv lists every confirmed side change. Only status=counted rows are crossings; suppressed and rejected rows give the reason they were excluded."
+  },
   "camera_motion": {
     "max_displacement_px": 84.3,
     "max_displacement_frac_of_diagonal": 0.0574,
@@ -499,7 +550,7 @@
     "unreliable_frames": 0,
     "median_inliers": 309,
     "camera_moved": true,
-    "seconds": 6.49,
+    "seconds": 9.51,
     "analysis_scale": 0.5,
     "compensated": [
       "stationary_estimate"
@@ -514,7 +565,7 @@
   },
   "processing": {
     "detector_frames": 912,
-    "processing_fps": 3.33,
+    "processing_fps": 3.52,
     "detections_reused": true
   },
   "definitions": {
@@ -523,7 +574,7 @@
     "direction_b": "Crossing from the positive to the negative side of A->B - label: Away from camera",
     "visible_tracks": "Confirmed tracks (tracker id assigned) whose anchor is inside the region (or anywhere if no region) in that frame. Not unique real-world vehicles.",
     "stable_class": "Confidence-weighted majority of the per-frame detector class over the track's lifetime.",
-    "stationary_estimate": "A track is stationary when its smoothed anchor moves <= 0.08 box-heights per 1 s window. Time accumulates one frame duration per observed stationary frame (none while the track is missing) and starts once the window criterion is met, so it under-estimates stopped time by up to 1 s. Episodes >= 3 s are reported. When camera-motion compensation is on (default), anchors are first mapped into the reference frame's coordinates with a per-frame similarity transform estimated from background features, so camera drift or shake is not mistaken for vehicle motion. A stop ends only when motion exceeds twice the limit (hysteresis). For boxes cut off by the frame edge, motion is measured from the free edges. A stop of the same track that resumes within 3 s at the same place (within half a box height) continues the earlier episode, because passing traffic briefly occludes it; different tracks are never merged. This does not indicate engine idling or parking.",
+    "stationary_episodes": "A stationary episode is a stretch in which a track is stationary: its its smoothed anchor moves <= 0.08 box-heights per 1 s window. Time accumulates one frame duration per observed stationary frame (none while the track is missing) and starts once the window criterion is met, so it under-estimates stopped time by up to 1 s. Episodes >= 3 s are reported. When camera-motion compensation is on (default), anchors are first mapped into the reference frame's coordinates with a per-frame similarity transform estimated from background features, so camera drift or shake is not mistaken for vehicle motion. A stop ends only when motion exceeds twice the limit (hysteresis). For boxes cut off by the frame edge, motion is measured from the free edges. A stop of the same track that resumes within 3 s at the same place (within half a box height) continues the earlier episode, because passing traffic briefly occludes it; different tracks are never merged, so one vehicle can produce several episodes after an ID switch. Episodes are therefore not unique stopped vehicles. This does not indicate engine idling or parking.",
     "time": "Video time t = frame_index / fps of the constant-frame-rate working copy, not processing wall-clock time.",
     "ids": "Track IDs are temporary. Occlusion or missed detections can split one vehicle into several IDs (possibly missing or double-counting a crossing) or, rarely, swap IDs between vehicles.",
     "heatmap": "Sum over frames of one frame-duration (s) at each in-region track anchor (bottom-centre of box), on a grid 4x coarser than the working frame; Gaussian smoothed (sigma 3 cells); colour scaled to the 99th percentile of non-zero smoothed values and clipped. Mode: cumulative over the whole clip (the video overlay shows cumulative-to-current-time)."

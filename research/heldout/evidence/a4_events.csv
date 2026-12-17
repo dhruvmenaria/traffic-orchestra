@@ -1,0 +1,2 @@
+event_type,time_s,counted_at_s,frame,track_id,class,direction,direction_label,x_px,y_px,end_time_s,duration_s
+crossing,3.802,3.887,115,3,truck,b,Rightwards,793.6,401.1,,

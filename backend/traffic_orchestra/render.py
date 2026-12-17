@@ -280,7 +280,11 @@ class OverlayPainter:
     def _labels(self, img: np.ndarray, rows) -> np.ndarray:
         ri, s = self.ri, self.scale
         chips = []
-        for tid, cls, x1, y1, x2, y2, inr, st in rows:
+        placed: list[tuple[int, int, int, int]] = []
+        # Stationary vehicles first, then larger (nearer) boxes; a chip that would overlap one already placed is
+        # skipped (its box is still drawn), so dense distant traffic does not produce unreadable stacked labels.
+        order = sorted(rows, key=lambda r: (r[7] < ri.stationary_threshold_s, -(r[5] - r[3])))
+        for tid, cls, x1, y1, x2, y2, inr, st in order:
             if not inr or (y2 - y1) < MIN_LABEL_BOX_H * s:
                 continue
             text = f"#{tid} {cls}"
@@ -298,6 +302,9 @@ class OverlayPainter:
             cx2 = cx1 + tw + 2 * pad
             if cx2 >= ri.width:
                 cx1, cx2 = ri.width - 1 - (tw + 2 * pad), ri.width - 1
+            if any(cx1 < px2 and px1 < cx2 and cy1 < py2 and py1 < cy2 for px1, py1, px2, py2 in placed):
+                continue
+            placed.append((cx1, cy1, cx2, cy2))
             col = AMBER if stationary else track_colour(tid)
             _rounded_rect(img, cx1, cy1, cx2, cy2, int(5 * s), hex_to_bgr(col), 0.92)
             chips.append((cx1 + pad - bb[0], cy1 + pad - bb[1], text))
@@ -356,6 +363,11 @@ class HudPainter:
         self.col_w = min(label_w + 18 * s, 230 * s)
         self.w = int(max(2 * self.col_w + 28 * s, 300 * s))
         self.h = int(122 * s)
+        # short form of the comparison footer note: this export can be shared on its own
+        self.cam_text = "camera moved · counting line is fixed to the image" if ri.camera_note else None
+        if self.cam_text:
+            self.w = int(max(self.w, self.f_lbl.getlength(self.cam_text) + 28 * s))
+            self.h = int(146 * s)
 
     def paint(self, img: np.ndarray, f: int) -> np.ndarray:
         ri, s, tl = self.ri, self.s, self.ri.timeline
@@ -373,6 +385,8 @@ class HudPainter:
             text_roi(img, (x, y0 + 32 * s), str(val), self.f_num, colour)
             text_roi(img, (x, y0 + 70 * s), _ellipsize(label, self.f_lbl, self.col_w - 8 * s), self.f_lbl, TEXT)
         text_roi(img, (x0 + 14 * s, y0 + 96 * s), f"tracks in view {vis}   ·   stationary episodes {stat}", self.f_lbl, MUTED)
+        if self.cam_text:
+            text_roi(img, (x0 + 14 * s, y0 + 120 * s), self.cam_text, self.f_lbl, AMBER)
         return img
 
 

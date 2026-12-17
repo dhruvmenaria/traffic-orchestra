@@ -234,8 +234,10 @@ the same as the manual highway count.
   (two cars in adjacent lanes, and a bus), but confidence in "0 missed" is lower for that stretch.
 - **Stationary estimate:** see §9b. The first version missed the parked car entirely. With camera-motion
   compensation, hysteresis and edge exclusion, it is detected for 19.8 s.
-- **Single clip.** Night, rain, glare, heavy occlusion, other camera heights and other countries' vehicle types
-  were not tested for counting. **No accuracy percentage is claimed.**
+- **This is the development clip.** The crossing rules and tracker settings were developed and checked against it, so
+  matching its manual count is a **regression check, not independent validation**. Two unseen clips were evaluated
+  afterwards with frozen code (§9e), including one at night with glare. Rain, other camera heights and other
+  countries' vehicle types were not tested for counting. **No accuracy percentage is claimed.**
 
 ## 9b. Camera motion and the stationary estimate (added 2026-12-18)
 
@@ -329,11 +331,13 @@ wherever the slit could not resolve an event.
 
 - The slit only covers the line itself, and endpoint A sits at the far edge of the road. So vehicles in the far lane
   touch the slit with their lowest pixels only, and misses there cannot be ruled out by this method.
-- **New rules, added after these findings.** Both have unit tests, are reported in `crossing_diagnostics`, and left
-  E18 at 25/19:
+- **New rules, added after these findings.** The first versions relied on timing and distance:
   - A track that crosses back within 1 s loses both events (box jump).
   - A second track crossing the same way within 0.25 s and the deadband distance (about 9 px) is not counted again
-    (duplicate track). Side-by-side cars in adjacent lanes are tens of pixels apart along the line and still both count.
+    (duplicate track).
+
+  **An audit found both too aggressive, and they were replaced by evidence-based versions (§9d).** The final rules
+  still remove all three artefacts above and leave E18 at 25/19.
 - **Line-placement lesson:** do not end a counting line where vehicles queue and overlap. The doubtful #47 and the
   box-jump pair both happened at the line's far end, in front of the underpass exit.
 
@@ -344,6 +348,113 @@ captured. `setup.ps1` had the same pattern. Both now check `$LASTEXITCODE` inste
 - An end-to-end job ran on `cuda` (RTX 2050) at 25.2 frames/s, and both exported videos decoded cleanly.
 - It gave the same 35 crossings as the CPU run of that clip.
 - `uv sync --frozen` restored torch 2.16.0+cpu.
+
+## 9d. Audit of the crossing-artefact rules (added 2026-12-18)
+
+The two §9c rules were reviewed for legitimate events they might suppress. Regression tests were written for four
+cases (`backend/tests/test_analytics.py`). **The original timing-and-distance rules suppressed all four:**
+
+| Case (test) | Geometry | Old rule | Why |
+|---|---|---|---|
+| Two vehicles following in one lane (`test_close_following_vehicles_in_the_same_lane_both_count`) | Same crossing point, 0.2 s apart | Second dropped as a duplicate | Same direction, < 0.25 s, 0 px apart |
+| Small, distant cars in adjacent lanes (`test_far_adjacent_lane_vehicles_crossing_together_both_count`) | 8×6 px boxes, 6 px apart, same moment | One dropped as a duplicate | 6 px is inside the ~9 px deadband distance |
+| Motorcycle filtering beside a car (`test_motorcycle_filtering_beside_a_car_both_count`) | 10×14 px beside 32×24 px, 7 px apart | One dropped as a duplicate | Same as above |
+| A genuine reversal (`test_genuine_reversal_within_one_second_is_kept`) | Rolls over the line at 150 px/s and backs up 0.4 s later | Both dropped as a box jump | Timing alone |
+
+Timing and proximity cannot separate these from the real artefacts, so both rules now **require positive evidence**:
+
+- **Box-jump pair.** Same track, opposite directions, within 1 s, **and both crossings entered through a jump**. A jump
+  means an entry rate of at least max(8 box-heights/s, 5 × the track's median rate over the previous second), or at
+  least 15 box-heights/s with too little history. On Madison A the real pair (#3) entered at 32 and 20 box-heights/s.
+  A smooth reversal is kept.
+- **Duplicate track.** A different track, same direction, within 0.25 s, **and its box overlaps the counted track's box
+  in the same frame with IoU ≥ 0.7** (boxes compared within 2 frames). On Madison B the real duplicates had IoU 0.91 and
+  0.98, and the classes were car + truck on one vehicle. Following vehicles, adjacent lanes and a motorcycle beside a
+  car do not overlap like that.
+
+**Every side change is now recorded** in `candidates.csv` (and counted in `summary.json → crossing_candidates`) as
+`counted`, `suppressed` or `rejected`, with the reason. For example: "duplicate of track 2: same direction 0.000 s
+apart, boxes overlap IoU 1.00 in the same frame", or "crossed the line's extension, not the segment". Nothing is
+silently dropped.
+
+Re-running the tuning clips (regression checks, detections reused):
+
+| Clip | Before audit | After audit | Suppressed |
+|---|---|---|---|
+| E18 Lysaker (02) | 25 / 19 | 25 / 19 | none (2 rejected: service-road vehicles on the line's extension) |
+| Madison A | 11 (2 W, 9 E) | 11 (2 W, 9 E) | the #3 box-jump pair |
+| Madison B | 10 (5 W, 5 E) | 10 (5 W, 5 E) | the #39/#45 and #62/#65 duplicates |
+
+**Remaining risks** (documented, not tuned):
+
+- Two genuinely separate vehicles whose boxes overlap with IoU ≥ 0.7 in one frame, both crossing in the same direction
+  within 0.25 s, would be merged. An example is a car fully hidden behind a truck in a steep oblique view, if both
+  are still detected. This is rare, and `candidates.csv` names every such case.
+- A genuine reversal that also enters through a box jump would be dropped. A smooth jitter-free reversal is kept.
+- Because the rule is now conservative, a box that swings back and forth over a line nearly parallel to traffic is
+  **counted** (seen on the held-out Sendling clip, §9e). Keeping such events is preferred to suppressing real vehicles
+  on timing alone.
+
+## 9e. Held-out evaluation (added 2026-12-18)
+
+The code was **frozen at commit `3366188`** before any held-out clip was opened. The protocol, the blind manual counts
+and the per-event results are in [`research/heldout/`](research/heldout/): `PROTOCOL.md`, `MANUAL_COUNTS.md`,
+`RESULTS.md` and `evidence/`. Thresholds were not changed after seeing the answers. Since the freeze, the only code changes are the
+renderer's label placement, a player keyboard fix and the demo script. `analytics.py` and `pipeline.py` are unchanged.
+
+- **Tuning/development clips:** E18 Lysaker (01, 02), Madison A/B and the Berlin excerpt. Results on them are
+  regression checks.
+- **Held-out clips** (Wikimedia Commons; chosen by licence and a source-only contact sheet; manual counts made from
+  blind slit-scans before any model output was viewed):
+
+| Clip | Licence | Manual (confident) | Model counted | TP | FP | Missed | Ambiguous |
+|---|---|---|---|---|---|---|---|
+| A4 Bautzen, distant autobahn, day | CC BY-SA 4.0 | 1 left, 1 right | 0 left, 1 right | 1 | 0 | 1 (occlusion + ID switch) | 0 |
+| Avtocesta, motorway at night, towards | CC BY 3.0 | 12 (11 blind + 1 the annotator missed) | 10 | 9 | 0 | 3 (car on the line at clip start; ID switch at the line; track lost in glare) | 1 (pan onset) |
+| Avtocesta, away | | 0 | 0 | 0 | 0 | 0 | 2 (tail lights near an endpoint) |
+| Sendling Harras, urban, handheld | CC BY-SA 3.0 | **excluded**: the protocol's line was nearly parallel to traffic (placement error) | 6 | n/a | n/a | n/a | n/a |
+
+What this shows, and what it does not:
+
+- **No false positive was found** among the counted events that could be judged. **Misses come from track
+  continuity** (occlusion, ID switches, glare), not from the crossing rules.
+- A correctly suppressed duplicate on Avtocesta (IoU 1.00) shows the rule working on unseen footage.
+- Camera-motion grading behaved correctly in daylight. **At night it is unreliable:** the scale estimate was 0.29, and
+  only a median of 68 RANSAC inliers were found. Static texture is mostly absent at night.
+- The sample is tiny, with one annotator, so **no accuracy score is given**.
+
+## 9f. Release verification (2026-12-18)
+
+**Fresh clone, documented commands only** (Windows 11, PowerShell 5.1; clone of `3366188` in a temporary folder):
+
+- `.\scripts\setup.ps1` (uv-managed Python 3.12, locked CPU wheels: torch 2.16.0+cpu, `torch.cuda.is_available()` =
+  False; npm ci; static build).
+- `.\scripts\run.ps1`. The first job downloaded the RF-DETR Nano weights into the clone's `models\` (366,287,238 bytes,
+  MD5-validated, downloaded once).
+- In the browser: upload `e18_lysaker_02.mp4`, draw the documented line, then process on the **CPU** (i5-11400H) at
+  3.52 frames/s, in 342 s.
+  - Result: 25 / 19 crossings, 4 stationary episodes, 74 track IDs, identical to the development run.
+  - Playback and seeking: the two videos stayed within 2.4 ms of each other, and slider seeking worked. The run also
+    exposed a keyboard bug: with the slider focused, Shift+→ stepped 1 frame instead of 1 s. It was fixed after the
+    freeze and checked in the browser (frame 601 → 631).
+  - All 7 downloads returned 200 as attachments.
+  - A second job, cancelled about 9 s into processing, ended as "Cancelled by user".
+- `python -m traffic_orchestra verify <job>` passed all 19 checks:
+  - each video's duration equals its frame count / fps;
+  - every frame decodes;
+  - H.264 yuv420p with faststart;
+  - every crossing lies inside the clip;
+  - each crossing is counted 0.05–0.23 s after it happens (at most 2 s is allowed);
+  - `counted_at_s` = frame / fps;
+  - events.csv, summary.json, the by-class sums and the final timeline value all agree per direction;
+  - every excluded candidate has a reason.
+
+**GPU configurations actually tested:**
+- NVIDIA GeForce RTX 2050 laptop GPU (4 GB), driver 592 (CUDA 13.1), torch 2.14.1+cu130 on Windows 11.
+  - Through `enable-gpu.ps1` in the project `.venv`: one end-to-end job at 25.2 frames/s.
+  - In a separate scratch environment: the Madison and held-out runs, at 27.5–29.1 frames/s (detection + tracking).
+- No other GPU, driver, CUDA version or OS was tested.
+- `setup.sh`/`run.sh` (Linux/macOS) were not run in this verification.
 
 ## 10. Compatibility pitfalls found
 
