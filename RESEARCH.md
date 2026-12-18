@@ -449,6 +449,13 @@ What this shows, and what it does not:
   - events.csv, summary.json, the by-class sums and the final timeline value all agree per direction;
   - every excluded candidate has a reason.
 
+**Second fresh clone, at the release commit `7d5715c`.** The `setup.ps1` exit code was 0, and the clone ran
+torch 2.16.0+cpu. All 101 backend tests passed. The headless `process` command for the documented E18 line ran on
+the CPU at 5.93 frames/s, against 3.52 in the browser run, where the browser and the server shared the machine. It
+gave 25 / 19, and `verify` passed 19 of 19 checks. `events.csv` and `candidates.csv` are byte-identical to
+`demo/e18_lysaker_02/`, and `make_demo.py` rebuilt the 888-frame demo from this clone's output. This clone used the
+model cache from the first clone, so the weights were not downloaded again.
+
 **GPU configurations actually tested:**
 - NVIDIA GeForce RTX 2050 laptop GPU (4 GB), driver 592 (CUDA 13.1), torch 2.14.1+cu130 on Windows 11.
   - Through `enable-gpu.ps1` in the project `.venv`: one end-to-end job at 25.2 frames/s.
