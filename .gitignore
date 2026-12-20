@@ -32,3 +32,24 @@ demo/**/*.mp4
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Local configuration and secrets (the app needs no credentials; never commit any)
+.env
+.env.*
+config.local.env
+*.pem
+*.key
+
+# Logs, caches and temporary validation outputs
+*.log
+logs/
+/validation/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.tmp
+
+# Editors
+.vscode/
+.idea/

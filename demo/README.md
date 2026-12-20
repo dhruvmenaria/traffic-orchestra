@@ -11,11 +11,14 @@ because its licence forbids sharing derivatives.
 ## Portfolio clip
 
 `demo/traffic_orchestra_demo.mp4` is 1920×1080 H.264 (yuv420p, fast-start), 29.6 s, with no audio. It is
-**not committed**, because `*.mp4` is gitignored. Rebuild it from the outputs in this folder:
+**not committed**, because `*.mp4` is gitignored. To rebuild it, first process the clip (see "Sample footage" in the
+main README); the committed CSV and JSON outputs alone are not enough, because the script needs `comparison.mp4`. Then run:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\make_demo.py demo\e18_lysaker_02 --out demo\traffic_orchestra_demo.mp4
+.\.venv\Scripts\python.exe scripts\make_demo.py data\jobs\<job_id> --out demo\traffic_orchestra_demo.mp4
 ```
+
+(The original was built from this folder, `demo\e18_lysaker_02`, which also held the two MP4s at the time.)
 
 - **0–24.4 s:** an unedited excerpt of `comparison.mp4`, played in real time. The counters and the crossing score change
   at the moment each crossing is confirmed. The amber notes state that the camera drifts and that the counting line
@@ -28,7 +31,9 @@ because its licence forbids sharing derivatives.
   - the camera-motion limitation;
   - hardware.
 - The script refuses to build if the job is not this clip, or if its counts differ from the manual reference
-  (25/19), because the end card says they match. It checks the frame count, codec and duration, and decodes the
+  (25/19), because the end card says they match. It identifies the clip by the SHA-256 of the transcode used here
+  (`run_manifest.json`). A transcode made with a different FFmpeg build may hash differently. If so, update
+  `EXPECTED_SHA256` in the script; the count check still applies. It checks the frame count, codec and duration, and decodes the
   whole file.
 
 ## Outputs of the run (`e18_lysaker_02/`)

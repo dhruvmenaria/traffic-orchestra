@@ -1,7 +1,8 @@
 # Third-party notices
 
-Traffic Orchestra's own code is licensed under Apache-2.0 (see `pyproject.toml`). It depends on the
-components below. Licence information was checked on 2026-12-17 from each project's repository or
+Traffic Orchestra's own original code is licensed under Apache-2.0 (see `LICENSE`). That licence does **not** cover
+the third-party components below, which are not owned by this project and keep their own licences. The project
+depends on them. Licence information was checked on 2026-12-17 from each project's repository or
 package metadata. Confirm it yourself before any redistribution.
 
 ## Models (downloaded at first run, not bundled)
@@ -35,6 +36,10 @@ The full transitive set is in `uv.lock`. Run `uv pip list` in the environment to
 | next 16.5.3, react / react-dom 19.3.1 | MIT |
 | tailwindcss 4.3.x | MIT |
 | typescript, eslint, eslint-config-next | Apache-2.0, MIT, MIT |
+| sharp 0.35.6 (optional dependency of Next.js, installed by `npm ci`) | Apache-2.0; its prebuilt libvips binaries (`@img/sharp-libvips-*`) are **LGPL-3.0-or-later**. Only the build toolchain uses them. They are not committed and not included in the static export that the app serves. |
+
+The full transitive set (433 packages, checked on 2026-12-20) is in `frontend/package-lock.json`. Apart from the
+libvips binaries above, all of them use permissive licences.
 
 ## Bundled assets
 
@@ -66,3 +71,4 @@ See `samples/SOURCES.md` for every clip, its author and licence. In summary:
 - The CC BY-NC-ND 4.0 Madison intersection clip (Stephanie Huang) was used for private validation only. It is not
   in git, and no derivative of it is committed or published.
 - Footage is not redistributed in this repository: `samples/` media files are gitignored.
+- The images in `demo/` and `research/validation/` are frames and plots derived from the public-domain E18 clip.
