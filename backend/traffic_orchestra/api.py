@@ -178,7 +178,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "limits": {"max_upload_mb": s.max_upload_mb, "max_duration_s": s.max_duration_s,
                        "max_source_side": s.max_source_side, "max_decoded_frames": s.max_decoded_frames},
             "defaults": {"render": RenderConfig().model_dump(),
-                         "analysis": {k: v.default for k, v in AnalysisConfig.model_fields.items() if k not in ("line", "region")}},
+                         "analysis": {k: v.default for k, v in AnalysisConfig.model_fields.items() if k not in ("line", "region", "exclusions")}},
         }
 
     # ------------------------------------------------------------------ upload

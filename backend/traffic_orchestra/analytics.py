@@ -15,7 +15,7 @@ from typing import Iterable, Sequence
 
 import numpy as np
 
-from .geometry import Point, Segment, path_crosses_segment, point_in_polygon
+from .geometry import Point, Scope, Segment, path_crosses_segment
 
 
 # --------------------------------------------------------------------------------------------------
@@ -68,9 +68,9 @@ class ClassVoter:
     def all_stable(self) -> dict[int, str]:
         return {tid: self.stable(tid) for tid in self._votes}
 
-    def flicker_tracks(self) -> int:
-        """Number of tracks whose per-frame class was not constant."""
-        return sum(1 for v in self._votes.values() if len(v) > 1)
+    def flicker_tracks(self, only: set[int] | None = None) -> int:
+        """Number of tracks whose per-frame class was not constant (optionally only among ``only``)."""
+        return sum(1 for tid, v in self._votes.items() if len(v) > 1 and (only is None or tid in only))
 
 
 # --------------------------------------------------------------------------------------------------
@@ -132,6 +132,7 @@ class _LineState:
 class CrossingDiagnostics:
     side_changes_outside_segment: int = 0
     side_changes_outside_region: int = 0
+    side_changes_in_excluded_area: int = 0
     initial_side_established: int = 0
     started_in_deadband: int = 0
     pending_cancelled: int = 0
@@ -157,7 +158,8 @@ class LineCrossingCounter:
       confirm_s == 0) beyond the deadband; returning to the old side cancels it.
     * The path between the last old-side observation and the first new-side observation must cross
       the finite segment A-B (projection parameter u in [0, 1]); passing around the end is not counted.
-    * If a region polygon is configured, the interpolated crossing point must lie inside it.
+    * The interpolated crossing point must be in scope: inside the region (if one is set) and outside every
+      exclusion zone (see ``geometry.Scope``).
     * Every confirmed side change consumes the state, so the same event is never counted twice; a later
       genuine crossing in the opposite direction is counted as a new event.
 
@@ -181,6 +183,7 @@ class LineCrossingCounter:
         confirm_s: float,
         region: Sequence[Point] | None = None,
         state_ttl_s: float = 10.0,
+        exclusions: Sequence[Sequence[Point]] = (),
         min_reverse_s: float = 1.0,
         jump_abs_rate: float = 8.0,
         jump_factor: float = 5.0,
@@ -192,7 +195,7 @@ class LineCrossingCounter:
         self.seg = segment
         self.deadband = max(0.0, deadband_px)
         self.confirm_s = max(0.0, confirm_s)
-        self.region = list(region) if region else None
+        self.scope = Scope.make(region, exclusions)
         self.state_ttl_s = state_ttl_s
         self._states: dict[int, _LineState] = {}
         self.events: list[CrossingEvent] = []
@@ -276,9 +279,13 @@ class LineCrossingCounter:
             self.diag.side_changes_outside_segment += 1
             self._candidate(obs, pend, direction, x, t_cross, "rejected", "crossed the line's extension, not the segment")
             return None
-        if self.region is not None and not point_in_polygon(x, self.region):
-            self.diag.side_changes_outside_region += 1
-            self._candidate(obs, pend, direction, x, t_cross, "rejected", "crossing point outside the region")
+        outside = self.scope.why_outside(x)
+        if outside is not None:
+            if outside == "outside the region":
+                self.diag.side_changes_outside_region += 1
+            else:
+                self.diag.side_changes_in_excluded_area += 1
+            self._candidate(obs, pend, direction, x, t_cross, "rejected", f"crossing point {outside}")
             return None
         key = (obs.track_id, pend.first_frame)
         if key in self._seen_keys:  # defensive: never count the same event twice
@@ -646,12 +653,19 @@ def run_analytics(
     stationary_threshold_s: float,
     class_order: Sequence[str],
     camera_transforms: Sequence[np.ndarray] | None = None,
+    exclusions_px: Sequence[Sequence[Point]] = (),
 ) -> AnalyticsResult:
     """``camera_transforms[i]`` (2x3, frame -> reference) compensates camera motion for the stationary estimate only.
-    Crossings, visible counts and the heatmap stay in image coordinates (what the user drew and sees)."""
+    Crossings, visible counts and the heatmap stay in image coordinates (what the user drew and sees).
+
+    Scope (region minus exclusion zones) is decided per observation by the track's ANCHOR and applies to everything
+    derived here: tracks in view, stationary episodes, the heatmap, track/class statistics and the overlay flag that
+    hides out-of-scope boxes, labels and trails. Crossings use the interpolated crossing point instead."""
     seg = Segment(line_px[0], line_px[1])
     diag = math.hypot(width, height)
-    counter = LineCrossingCounter(seg, deadband_px=deadband_frac * diag, confirm_s=confirm_s, region=region_px)
+    scope = Scope.make(region_px, exclusions_px)
+    counter = LineCrossingCounter(seg, deadband_px=deadband_frac * diag, confirm_s=confirm_s, region=region_px,
+                                  exclusions=exclusions_px)
     stat = StationaryEstimator(fps, stationary_window_s, stationary_motion_ratio, stationary_threshold_s)
     heat = OccupancyHeatmap(width, height)
     voter = ClassVoter(class_order)
@@ -666,6 +680,7 @@ def run_analytics(
     seen_frames: dict[int, int] = defaultdict(int)
     gaps: dict[int, int] = defaultdict(int)
     last_frame_of: dict[int, int] = {}
+    in_scope_tracks: set[int] = set()
     n_frames = 0
 
     for fr in frames:
@@ -674,7 +689,7 @@ def run_analytics(
         runs: dict[int, float] = {}
         for ob in fr.observations:
             voter.add(ob.track_id, ob.cls, ob.conf)
-            inside = region_px is None or point_in_polygon(ob.anchor, region_px)
+            inside = scope.contains(ob.anchor)
             in_region[(fr.frame, ob.track_id)] = inside
             counter.update(ob)
             if ob.track_id in last_frame_of and fr.frame - last_frame_of[ob.track_id] > 1:
@@ -684,6 +699,7 @@ def run_analytics(
             last_seen[ob.track_id] = ob.t
             seen_frames[ob.track_id] += 1
             if inside:
+                in_scope_tracks.add(ob.track_id)
                 ids_in_region.append(ob.track_id)
                 # A box cut off by the frame edge has a centre that does not follow the vehicle; its free edges do.
                 # The detector's box for a clipped vehicle often stops short of the border, hence a 1% margin.
@@ -715,20 +731,23 @@ def run_analytics(
     # Time-aligned series: one entry per frame.
     timeline = _build_timeline(per_frame_tracks, counter.events, stationary_runs, stable, stationary_threshold_s,
                                class_order, n_frames, fps)
-    durations = [last_seen[t] - first_seen[t] + dt for t in first_seen]
+    # Track statistics describe tracks that were in scope at least once (their whole lifetime); tracks that never
+    # entered the scope are only counted, so excluded objects cannot inflate track or class totals.
+    durations = [last_seen[t] - first_seen[t] + dt for t in first_seen if t in in_scope_tracks]
     track_stats = {
-        "confirmed_track_ids": len(first_seen),
-        "tracks_with_gaps": sum(1 for v in gaps.values() if v > 0),
-        "reappearances_after_gap": int(sum(gaps.values())),
+        "confirmed_track_ids": len(in_scope_tracks),
+        "tracks_with_gaps": sum(1 for t, v in gaps.items() if v > 0 and t in in_scope_tracks),
+        "reappearances_after_gap": int(sum(v for t, v in gaps.items() if t in in_scope_tracks)),
         "median_track_duration_s": round(float(np.median(durations)), 2) if durations else 0.0,
         "short_tracks_under_0_5s": sum(1 for d in durations if d < 0.5),
-        "by_stable_class": {c: sum(1 for v in stable.values() if v == c) for c in class_order},
+        "by_stable_class": {c: sum(1 for t, v in stable.items() if v == c and t in in_scope_tracks) for c in class_order},
+        "tracks_never_in_scope": len(first_seen) - len(in_scope_tracks),
     }
     return AnalyticsResult(
         fps=fps, n_frames=n_frames, width=width, height=height, stable_class=stable, events=counter.events,
         episodes=stat.episodes, heatmap=heat, timeline=timeline, stationary_runs=stationary_runs,
         in_region=in_region, track_stats=track_stats, crossing_diag=counter.diag,
-        class_flicker_tracks=voter.flicker_tracks(),
+        class_flicker_tracks=voter.flicker_tracks(in_scope_tracks),
         candidates=counter.candidates,
     )
 

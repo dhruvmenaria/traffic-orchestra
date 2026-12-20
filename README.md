@@ -39,6 +39,7 @@ Dependencies are pinned in `uv.lock` / `requirements.txt` and `frontend/package-
 | Measure | Definition |
 |---|---|
 | **Line crossings** | A tracked box's anchor (bottom-centre) moves from one side of the **finite** segment you drew to the other. The first side a track is seen on is never counted. A deadband (0.6% of the frame diagonal) and a 0.1 s confirmation suppress jitter. A later crossing in the opposite direction is a new event. Two tracker artefacts are removed, only with positive evidence: a box that **jumps** across the line and straight back within 1 s (both crossings at box-jump speed), and a second track crossing the same way within 0.25 s **whose box overlaps the first in the same frame** (IoU ≥ 0.7, i.e. two boxes on one vehicle). Close followers, side-by-side vehicles, motorcycles beside cars and smooth reversals all count. Every side change is listed in `candidates.csv` with the reason it was or was not counted. |
+| **Scope** | The region of interest (optional) minus any **exclusion zones** you draw. One rule applies everywhere: a track is in scope in a frame when its **anchor (bottom-centre of the box)** is inside the region and outside every zone. Out-of-scope tracks are not drawn (no box, label or trail) and add nothing to tracks in view, stationary episodes, the heatmap or the track/class totals. A crossing counts only if its **interpolated crossing point** on the line is in scope. |
 | **Direction A / B** | A is the cyan arrow drawn in the editor, B the violet one. You can rename both. |
 | **Tracks in view** | Tracks with a confirmed ID in the current frame (inside the region, if one is set). **These are not unique real-world vehicles.** |
 | **Stationary episodes** | A stretch of time during which one track ID is stationary: the smoothed anchor moves ≤ 0.08 box-heights per 1 s window; an episode ends only above 2× that. Time accumulates in video time and stops while the track is missing. It under-estimates stopped time by up to one window. Camera drift and shake are estimated from the background and removed first (switchable under *Advanced*). Boxes cut off by the frame edge are measured from their free edges. A stop of the same track that briefly passing traffic interrupted is joined back together. **Episodes are not unique stopped vehicles:** occlusion or an ID switch can fragment one vehicle's stop into several episodes under different IDs, and a vehicle that stops twice has two. On small, distant vehicles it **can't tell stopped from crawling** below about 0.1 box-heights/s. **It does not indicate engine idling or parking.** |
@@ -54,6 +55,14 @@ The app analyses **uploaded videos**. On-screen it says "processing" and "playba
 - The app assumes a fixed camera. It estimates camera motion and warns when it finds any: a notice for slow drift, and "treat everything as approximate" for panning or handheld footage. **Only stationary episodes are compensated.** The counting line, tracks in view and heatmap stay in image coordinates, so the line is fixed to the image, not the road. When motion is detected, this is stated in the live panel, the final summary, the footer of `comparison.mp4` and the counter panel of `annotated.mp4`.
 - Camera-motion estimation needs static background texture. At night it can be unreliable (RESEARCH.md §9e).
 - When placing the line, don't end it where vehicles queue and overlap, and keep it off adjacent roads you don't want to count.
+- **Off-road false detections.** RF-DETR Nano sometimes labels static objects (a roadside sign) or people on a footpath
+  as "car". These tracks can look exactly like real parked vehicles: on the tested clips their confidence overlapped
+  that of a verified parked car, and a motion filter would drop parked cars too. So the app does not filter them
+  automatically. **Draw exclusion zones** over signs, footpaths, roofs or parking you don't want measured.
+- **Draw zones inside the kerb.** A zone that overlaps the road edge also removes real vehicles for the frames their
+  anchor is inside it (crossings are unaffected unless the crossing point is inside the zone).
+- **Box swelling can switch IDs.** A detector box that briefly grows over a car's shadow or road markings can make the
+  tracker start a new ID for the same car.
 
 ## How it was evaluated
 
@@ -163,7 +172,14 @@ Don't run `uv sync` afterwards, because it restores the locked CPU wheels. That 
 2. **Draw the counting line** on one of five representative frames. Click twice, or drag. Drag the handles to adjust,
    or focus a handle and nudge it with the arrow keys. **Name both directions** and use *Swap directions* if needed.
    Keep the line on the road you want to count: an endpoint that reaches an adjacent road will count that road too.
-3. Optionally **draw a region**: click the corners, then click the first corner to close it.
+3. Optionally **draw a region** (what to analyse) and **exclusion zones** (areas to ignore inside it): click the corners,
+   then click the first corner to close. You can draw several zones. Changing either and pressing *Re-run analysis*
+   re-measures everything from the cached detections and regenerates every export.
+
+   **Line placement at roundabouts:** draw a short line across **one entry/exit arm**, end it on the footpath or at the
+   frame edge, and name the directions after what they mean (for example "Entering roundabout" and "Leaving
+   roundabout"). A long line through the middle crosses the ring twice, so one vehicle can produce two crossing
+   events.
 4. **Settings:** detection confidence, detector input size (384, 512 or 576) and working resolution are the main
    ones. The stationary threshold, frame-rate cap, deadband, confirmation time and camera-motion compensation are under *Advanced*.
 5. **Start processing.** Progress shows each stage: normalise, detect & track, measure, render, export.
@@ -188,7 +204,7 @@ Don't run `uv sync` afterwards, because it restores the locked CPU wheels. That 
 | `annotated.mp4` | The working resolution with overlays and a small counter display |
 | `events.csv` | One row per counted crossing and per stationary episode. `time_s` is the interpolated crossing time; `counted_at_s` (= frame / fps) is when the count was confirmed, typically 0.05–0.25 s later. Episodes have `end_time_s` and `duration_s` |
 | `candidates.csv` | Every side change of every track: `counted`, `suppressed` (box-jump pair, duplicate track) or `rejected` (line extension, outside the region), with the reason, related track and entry rate |
-| `summary.json` | Totals by direction and class, events, stationary episodes, candidate totals, track statistics, camera motion, diagnostics, the definitions above, limitations |
+| `summary.json` | Totals by direction and class (crossing **events**, not unique vehicles), events, stationary episodes, candidate totals, the region and exclusion zones used, track statistics for tracks that were ever in scope (plus `tracks_never_in_scope`), camera motion, diagnostics, the definitions above, limitations |
 | `heatmap.png` | Cumulative occupancy over a representative frame, with a legend |
 | `run_manifest.json` | Source SHA-256, input metadata, model, checkpoint MD5, dependency versions, settings, resolutions, timings, source/working/processing frame rates, verification of both videos |
 
@@ -218,6 +234,7 @@ defaults. The app needs no credentials.
 ```powershell
 # after downloading the sample clip (see "Sample footage")
 .\.venv\Scripts\python.exe -m traffic_orchestra process samples\e18_lysaker_02.mp4 --line 0.53,0.49,0.64,0.99 --label-a "Towards camera" --label-b "Away from camera"
+#   optional: --region x1,y1,x2,y2,...   --exclude x1,y1,x2,y2,x3,y3 (repeat per zone); all normalised 0-1
 .\.venv\Scripts\python.exe -m traffic_orchestra rerun <job_id>    # reuses detections
 .\.venv\Scripts\python.exe -m traffic_orchestra verify <job_id>   # re-checks durations, timestamps, CSV/JSON totals
 ```

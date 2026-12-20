@@ -159,6 +159,41 @@ def polygon_is_simple_enough(poly: Sequence[Point]) -> bool:
     return abs(area2) > 1e-9
 
 
+@dataclass(frozen=True)
+class Scope:
+    """The part of the image that is analysed: inside ``region`` (if one is set) and outside every ``exclusions``
+    polygon. One rule, used for every measurement and every overlay:
+
+    * a track observation is in scope when its **anchor** (bottom-centre of the box) is in scope in that frame;
+    * a crossing is in scope when its **interpolated crossing point** on the counting line is in scope.
+    """
+
+    region: tuple[Point, ...] | None = None
+    exclusions: tuple[tuple[Point, ...], ...] = ()
+
+    @staticmethod
+    def make(region: Sequence[Point] | None = None, exclusions: Sequence[Sequence[Point]] = ()) -> "Scope":
+        reg = tuple(tuple(map(float, p)) for p in region) if region and len(region) >= 3 else None
+        exc = tuple(tuple(tuple(map(float, p)) for p in z) for z in exclusions or () if len(z) >= 3)
+        return Scope(reg, exc)
+
+    @property
+    def active(self) -> bool:
+        return self.region is not None or bool(self.exclusions)
+
+    def why_outside(self, p: Point) -> str | None:
+        """None when ``p`` is in scope, else a short reason."""
+        if self.region is not None and not point_in_polygon(p, self.region):
+            return "outside the region"
+        for z in self.exclusions:
+            if point_in_polygon(p, z):
+                return "inside an excluded area"
+        return None
+
+    def contains(self, p: Point) -> bool:
+        return self.why_outside(p) is None
+
+
 def denormalise(p: Point, width: int, height: int) -> Point:
     return (p[0] * width, p[1] * height)
 

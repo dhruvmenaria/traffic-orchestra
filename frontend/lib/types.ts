@@ -19,6 +19,8 @@ export interface LineConfig {
 export interface AnalysisConfig {
   line: LineConfig;
   region: NormPoint[] | null;
+  /** Exclusion zones: a track is out of scope while its anchor is inside any of them. */
+  exclusions: NormPoint[][];
   confidence: number;
   detector_resolution: 384 | 512 | 576;
   working_max_side: 640 | 960 | 1280 | 1920;
@@ -142,7 +144,7 @@ export interface Summary {
     total_stationary_s: number;
     items: { track_id: number; class: string; start_s: number; end_s: number; stationary_s: number }[];
   };
-  tracks: Record<string, unknown> & { confirmed_track_ids: number; tracks_with_gaps: number; reappearances_after_gap: number };
+  tracks: Record<string, unknown> & { confirmed_track_ids: number; tracks_with_gaps: number; reappearances_after_gap: number; tracks_never_in_scope?: number };
   peak_visible_tracks: number;
   definitions: Record<string, string>;
   limitations: string[];
@@ -181,5 +183,5 @@ export interface Health {
 
 export interface ServerConfig {
   limits: { max_upload_mb: number; max_duration_s: number; max_source_side: number; max_decoded_frames: number };
-  defaults: { render: RenderConfig; analysis: Omit<AnalysisConfig, "line" | "region"> };
+  defaults: { render: RenderConfig; analysis: Omit<AnalysisConfig, "line" | "region" | "exclusions"> };
 }

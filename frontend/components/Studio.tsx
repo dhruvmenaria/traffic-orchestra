@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, api, uploadVideo } from "@/lib/api";
 import { segmentLength } from "@/lib/geometry";
-import { AMBER, CYAN, VIOLET, fmtBytes, fmtTime } from "@/lib/style";
+import { AMBER, CYAN, EXCLUDE, VIOLET, fmtBytes, fmtTime } from "@/lib/style";
 import type {
   AnalysisConfig, Health, Job, Manifest, NormPoint, OverlayData, RenderConfig, ServerConfig, Summary, Timeline,
 } from "@/lib/types";
@@ -12,7 +12,7 @@ import { Player } from "./Player";
 import { Downloads, FinalSummary, LiveStats, ProcessingInfo } from "./StatsPanel";
 import { Button, Field, Panel, Segmented, Slider, Spinner, Toggle, cx } from "./ui";
 
-type Settings = Omit<AnalysisConfig, "line" | "region">;
+type Settings = Omit<AnalysisConfig, "line" | "region" | "exclusions">;
 
 const DEFAULT_SETTINGS: Settings = {
   confidence: 0.3, detector_resolution: 384, working_max_side: 1280, max_fps: 30, include_bicycle: false,
@@ -27,6 +27,15 @@ const STAGES = [
 ] as const;
 
 interface Results { overlay: OverlayData; timeline: Timeline; summary: Summary; manifest: Manifest | null }
+
+/** Order-independent comparison of two analysis configs (a missing `exclusions` key equals no zones). */
+function sameAnalysis(a: AnalysisConfig, b: AnalysisConfig): boolean {
+  const canon = (v: unknown): unknown => Array.isArray(v) ? v.map(canon)
+    : v && typeof v === "object" ? Object.fromEntries(Object.keys(v as object).sort().map((k) => [k, canon((v as Record<string, unknown>)[k])]))
+    : v;
+  const norm = (c: AnalysisConfig) => canon({ ...c, exclusions: c.exclusions ?? [] });
+  return JSON.stringify(norm(a)) === JSON.stringify(norm(b));
+}
 
 function setJobInUrl(id: string | null) {
   const u = new URL(window.location.href);
@@ -43,11 +52,13 @@ export default function Studio() {
   const uploadAbort = useRef<AbortController | null>(null);
   const [line, setLine] = useState<LineDraft>({ a: null, b: null });
   const [region, setRegion] = useState<RegionDraft>({ points: [], closed: false });
+  const [exclusions, setExclusions] = useState<NormPoint[][]>([]);
+  const [exclusionDraft, setExclusionDraft] = useState<NormPoint[]>([]);
   const [labelA, setLabelA] = useState("Direction A");
   const [labelB, setLabelB] = useState("Direction B");
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [render, setRender] = useState<RenderConfig>(DEFAULT_RENDER);
-  const [mode, setMode] = useState<"line" | "region">("line");
+  const [mode, setMode] = useState<"line" | "region" | "exclude">("line");
   const [preview, setPreview] = useState(1);
   const [results, setResults] = useState<Results | null>(null);
   const [frame, setFrame] = useState(0);
@@ -70,12 +81,16 @@ export default function Studio() {
       setLabelA(ac.line.label_a);
       setLabelB(ac.line.label_b);
       setRegion(ac.region ? { points: ac.region, closed: true } : { points: [], closed: false });
-      const { line: _l, region: _r, ...rest } = ac;
-      void _l; void _r;
+      setExclusions(ac.exclusions ?? []);
+      setExclusionDraft([]);
+      const { line: _l, region: _r, exclusions: _x, ...rest } = ac;
+      void _l; void _r; void _x;
       setSettings({ ...DEFAULT_SETTINGS, ...rest });
     } else {
       setLine({ a: null, b: null });
       setRegion({ points: [], closed: false });
+      setExclusions([]);
+      setExclusionDraft([]);
       setLabelA("Direction A");
       setLabelB("Direction B");
       setSettings(DEFAULT_SETTINGS);
@@ -146,10 +161,11 @@ export default function Studio() {
 
   const lineOk = !!(line.a && line.b && segmentLength(line.a, line.b) >= 0.02);
   const regionOk = !region.points.length || (region.closed && region.points.length >= 3);
+  const exclusionOk = exclusionDraft.length === 0;
   const analysis: AnalysisConfig | null = useMemo(() => (lineOk
     ? { ...settings, line: { a: line.a!, b: line.b!, label_a: labelA.trim() || "Direction A", label_b: labelB.trim() || "Direction B" },
-        region: region.closed && region.points.length >= 3 ? region.points : null }
-    : null), [lineOk, settings, line, labelA, labelB, region]);
+        region: region.closed && region.points.length >= 3 ? region.points : null, exclusions }
+    : null), [lineOk, settings, line, labelA, labelB, region, exclusions]);
 
   const start = async () => {
     if (!job || !analysis) return;
@@ -212,6 +228,8 @@ export default function Studio() {
     setJobInUrl(null);
     setLine({ a: null, b: null });
     setRegion({ points: [], closed: false });
+    setExclusions([]);
+    setExclusionDraft([]);
     setError(null);
   };
 
@@ -224,7 +242,7 @@ export default function Studio() {
   }, [job, render]);
   const analysisChanged = useMemo(() => {
     if (!job?.analysis_config || !analysis) return true;
-    return JSON.stringify(job.analysis_config) !== JSON.stringify(analysis);
+    return !sameAnalysis(job.analysis_config, analysis);
   }, [job, analysis]);
   const previewSize = job?.source.preview_size ?? [16, 9];
 
@@ -270,12 +288,21 @@ export default function Studio() {
           <Panel title="Counting line" step={2} aside={lineOk ? <span className="text-[11px] text-ok">set</span> : <span className="text-[11px] text-ink-400">required</span>}>
             <div className={cx("space-y-3", !editable && "pointer-events-none opacity-50")}>
               <Segmented label="Editor mode" value={mode} onChange={(m) => { setMode(m); setCentre("setup"); }}
-                options={[{ value: "line", label: "Draw line" }, { value: "region", label: "Draw region" }]} />
+                options={[{ value: "line", label: "Line" }, { value: "region", label: "Region" }, { value: "exclude", label: "Exclude" }]} />
               <p className="text-[11px] leading-snug text-ink-400">
                 {mode === "line"
                   ? "Click two points, or drag, across the lanes. Drag handles to adjust; arrow keys nudge a focused handle."
-                  : "Click to add region corners; click the first corner to close. Delete removes a focused corner."}
+                  : mode === "region"
+                    ? "Click to add region corners; click the first corner to close. Delete removes a focused corner."
+                    : "Click around an off-road area (sign, footpath, parking); click the first corner to close the zone. Draw as many zones as needed."}
               </p>
+              {mode === "line" && (
+                <p className="text-[11px] leading-snug text-ink-400">
+                  <span className="text-ink-200">Keep the line short and on one road.</span> At a roundabout, draw it across a single
+                  entry/exit arm and name the directions, e.g. “Entering” / “Leaving”. A line through the middle crosses the ring
+                  twice, so one vehicle can produce two crossing events.
+                </p>
+              )}
               <Field label="Direction A label" hint="arrow A" htmlFor="label-a">
                 <input id="label-a" value={labelA} maxLength={40} onChange={(e) => setLabelA(e.target.value)}
                   className="w-full rounded-lg border border-ink-600 bg-ink-850 px-2.5 py-1.5 text-sm" style={{ borderLeftColor: CYAN, borderLeftWidth: 3 }} />
@@ -312,12 +339,33 @@ export default function Studio() {
             </div>
           </Panel>
 
+          <Panel title="Exclusion zones" step={4} aside={<span className="text-[11px] text-ink-400">optional</span>}>
+            <div className={cx("space-y-2", !editable && "pointer-events-none opacity-50")}>
+              <p className="text-[11px] leading-snug text-ink-400">
+                Areas to ignore, such as signs, footpaths or parking that the detector mistakes for vehicles. A track is out of scope
+                while its anchor (bottom-centre of the box) is inside a zone: it is not drawn and adds nothing to any measurement.
+                Parked or queued vehicles outside the zones are kept.
+              </p>
+              <div className="flex items-center gap-2 text-xs text-ink-300">
+                <span className="tabular" style={{ color: exclusions.length ? EXCLUDE : undefined }}>{exclusions.length} zone{exclusions.length === 1 ? "" : "s"}</span>
+                {exclusionDraft.length > 0 && <><span>·</span><span>drawing ({exclusionDraft.length} points) – click the first corner to close</span></>}
+              </div>
+              <div className="flex gap-2">
+                <Button className="flex-1" onClick={() => { setMode("exclude"); setCentre("setup"); }}>Add zone</Button>
+                <Button variant="ghost" disabled={!exclusions.length && !exclusionDraft.length}
+                  onClick={() => { if (exclusionDraft.length) setExclusionDraft([]); else setExclusions(exclusions.slice(0, -1)); }}>
+                  {exclusionDraft.length ? "Cancel" : "Remove last"}</Button>
+                <Button variant="ghost" disabled={!exclusions.length} onClick={() => { setExclusions([]); setExclusionDraft([]); }}>Clear</Button>
+              </div>
+            </div>
+          </Panel>
+
           <SettingsPanel settings={settings} onChange={setSettings} disabled={!editable} />
 
-          <Panel title={job?.has_overlay ? "Run again" : "Process"} step={5}>
+          <Panel title={job?.has_overlay ? "Run again" : "Process"} step={6}>
             <div className="space-y-2">
               <Button variant="primary" className="w-full py-2.5" onClick={start}
-                disabled={!editable || !lineOk || !regionOk || busy || (job?.status === "completed" && !analysisChanged && !renderOnlyChanged)}>
+                disabled={!editable || !lineOk || !regionOk || !exclusionOk || busy || (job?.status === "completed" && !analysisChanged && !renderOnlyChanged)}>
                 {busy ? <Spinner /> : null}
                 {job?.has_overlay ? "Re-run analysis" : "Start processing"}
               </Button>
@@ -326,8 +374,8 @@ export default function Studio() {
               )}
               <p className="text-[11px] leading-snug text-ink-400">
                 {job?.has_overlay
-                  ? "Detections are reused when detector settings are unchanged, so line, region and threshold edits only re-measure and re-render."
-                  : !lineOk ? "Draw a counting line first." : !regionOk ? "Close or clear the region first." : "Runs locally. Nothing is uploaded to the internet."}
+                  ? "Detections are reused when detector settings are unchanged, so line, region, exclusion and threshold edits re-measure everything and re-render."
+                  : !lineOk ? "Draw a counting line first." : !regionOk ? "Close or clear the region first." : !exclusionOk ? "Close or cancel the exclusion zone you are drawing." : "Runs locally. Nothing is uploaded to the internet."}
               </p>
             </div>
           </Panel>
@@ -370,7 +418,8 @@ export default function Studio() {
                   <div className="absolute inset-0">
                     <FrameEditor imageUrl={job.previews[preview] ?? job.previews[0]} frameW={previewSize[0]} frameH={previewSize[1]}
                       mode={mode} line={line} region={region} labelA={labelA || "Direction A"} labelB={labelB || "Direction B"}
-                      onLine={setLine} onRegion={setRegion} disabled={!editable} />
+                      onLine={setLine} onRegion={setRegion} exclusions={exclusions} onExclusions={setExclusions}
+                      exclusionDraft={exclusionDraft} onExclusionDraft={setExclusionDraft} disabled={!editable} />
                     {!lineOk && editable && (
                       <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-ink-950/80 px-4 py-2 text-sm text-ink-100 ring-1 ring-ink-600">
                         {line.a ? "Click the second point of the counting line" : "Draw a counting line across the lanes"}
@@ -564,7 +613,7 @@ function SettingsPanel({ settings, onChange, disabled }: { settings: Settings; o
   const [adv, setAdv] = useState(false);
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => onChange({ ...settings, [k]: v });
   return (
-    <Panel title="Analysis settings" step={4}>
+    <Panel title="Analysis settings" step={5}>
       <div className={cx("space-y-4", disabled && "pointer-events-none opacity-50")}>
         <Slider label="Detection confidence" value={settings.confidence} min={0.1} max={0.8} step={0.05}
           onChange={(v) => set("confidence", v)} format={(v) => v.toFixed(2)}

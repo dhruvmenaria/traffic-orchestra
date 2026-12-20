@@ -178,3 +178,34 @@ def test_stale_partial_files_from_a_hard_kill_are_removed(tmp_path):
     (jd / "outputs" / "annotated.partial.mp4").write_bytes(b"\x00" * 10)
     _run(jd, meta)
     assert not list(jd.rglob("*.partial*"))
+
+
+def test_adding_an_exclusion_zone_re_measures_everything_but_reuses_detections(tmp_path):
+    """Changing the scope must recompute every measure and regenerate every export from the cached tracks; nothing
+    filtered under the old scope may survive. Car 2 drives up the right side (x = 0.7)."""
+    jd, meta = _job(tmp_path)
+    _run(jd, meta)
+    before = json.loads((jd / "outputs" / "summary.json").read_text())
+    zone = [(0.6, 0.0), (0.8, 0.0), (0.8, 1.0), (0.6, 1.0)]  # a full-height strip over car 2's path
+    cfg2 = CFG.model_copy(update={"exclusions": [zone]})
+    res, det2, _ = _run(jd, meta, cfg=cfg2, det=StubDetector())
+    assert det2.calls == 0 and res["detections_reused"] is True
+    out = jd / "outputs"
+    summary = json.loads((out / "summary.json").read_text())
+    assert before["crossings"]["total"] == 2 and summary["crossings"]["total"] == 1
+    assert summary["exclusions_norm"] == [[list(p) for p in zone]]
+    assert summary["tracks"]["confirmed_track_ids"] == 1 and summary["tracks"]["tracks_never_in_scope"] == 1
+    assert summary["peak_visible_tracks"] == 1
+    assert summary["heatmap"]["total_vehicle_seconds"] < before["heatmap"]["total_vehicle_seconds"]
+    overlay = json.loads((jd / "work" / "overlay.json").read_text())
+    assert all(r[6] == 0 for rows in overlay["frames"] for r in rows if r[2] > 0.6 * 640)  # car 2 rows out of scope
+    manifest = json.loads((out / "run_manifest.json").read_text())
+    assert manifest["settings"]["analysis"]["exclusions"] == [[list(p) for p in zone]]
+    from traffic_orchestra.verify import verify_job
+
+    failed = [c for c in verify_job(jd) if not c["passed"]]
+    assert not failed, failed
+    # and removing it again restores the original numbers (no stale filtered state)
+    _run(jd, meta, cfg=CFG, det=StubDetector())
+    again = json.loads((out / "summary.json").read_text())
+    assert again["crossings"]["total"] == 2 and again["tracks"]["confirmed_track_ids"] == 2

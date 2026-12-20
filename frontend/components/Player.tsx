@@ -65,7 +65,7 @@ export function Player({
     if (!heatCanvasRef.current) heatCanvasRef.current = document.createElement("canvas");
     drawOverlay({
       ctx, cssW: size.w, cssH: size.h, frame: f, ov: overlay, rc: render,
-      line: analysis.line, region: analysis.region, stationaryThreshold: analysis.stationary_threshold_s,
+      line: analysis.line, region: analysis.region, exclusions: analysis.exclusions ?? [], stationaryThreshold: analysis.stationary_threshold_s,
       heat, heatCanvas: heatCanvasRef.current, flashes: flashesAt(f),
     });
   }, [size.w, size.h, overlay, render, analysis, heat, flashesAt]);

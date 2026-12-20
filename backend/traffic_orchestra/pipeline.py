@@ -68,15 +68,23 @@ MEASUREMENT_DEFINITIONS = {
         "{deadband_px:.1f} px of the line carry no side information, and the new side must persist for {confirm_s:g} s "
         "of video time. The path between the last old-side and first new-side observation must intersect the segment "
         "itself (not its extension). An endpoint drawn within 1.5% of the frame edge is extended just past the edge, so boxes "
-        "cut off by the frame (anchor clamped to the border) still count. With a region set, the crossing point must lie inside it. "
-        "Two tracker artefacts are removed: a track that crosses back within 1 s (its box jumped to a neighbouring vehicle and "
-        "back) loses both events, and a second track crossing the same way at the same place within 0.25 s (two boxes on one "
-        "vehicle) is not counted again. Both are reported under crossing_diagnostics."
+        "cut off by the frame (anchor clamped to the border) still count. The interpolated crossing point must be in scope "
+        "(inside the region if one is set, outside every exclusion zone). "
+        "Two tracker artefacts are removed, only with positive evidence: a track that crosses and crosses back within 1 s "
+        "where both crossings entered at box-jump speed (its box jumped to a neighbouring vehicle and back) loses both events, "
+        "and a second track crossing the same way within 0.25 s whose box overlaps the first in the same frame (IoU >= 0.7, "
+        "two boxes on one vehicle) is not counted again. Both are reported under crossing_diagnostics, and every side change "
+        "is listed in candidates.csv. Totals are crossing EVENTS: a vehicle that crosses the line twice (for example a line "
+        "cutting two parts of a roundabout) is two events."
     ),
     "direction_a": "Crossing from the negative to the positive side of A->B (arrow shown in the editor) - label: {label_a}",
     "direction_b": "Crossing from the positive to the negative side of A->B - label: {label_b}",
-    "visible_tracks": "Confirmed tracks (tracker id assigned) whose anchor is inside the region (or anywhere if no region) "
-                      "in that frame. Not unique real-world vehicles.",
+    "scope": "Region of interest minus exclusion zones. A track observation is in scope when its anchor (bottom-centre "
+             "of the box) is inside the region (anywhere if no region is set) and outside every exclusion zone in that "
+             "frame. Out-of-scope observations are not drawn (no box, label or trail) and add nothing to tracks in view, "
+             "stationary episodes, the heatmap or track/class statistics. Crossings use the interpolated crossing point.",
+    "visible_tracks": "Confirmed tracks (tracker id assigned) whose anchor is in scope in that frame. Not unique "
+                      "real-world vehicles.",
     "stable_class": "Confidence-weighted majority of the per-frame detector class over the track's lifetime.",
     "stationary_episodes": (
         "A stationary episode is a stretch in which a track is stationary: its its smoothed anchor moves <= {ratio:g} box-heights per {window:g} s window. Time "
@@ -318,6 +326,7 @@ def stage_analyse(job_dir: Path, working_info: dict, cfg: AnalysisConfig, prog: 
     line_px = (ea, eb)
     (work / "line_effective.json").write_text(json.dumps({"drawn_px": drawn_px, "effective_px": line_px, "notes": notes}))
     region_px = [denormalise(p, w, h) for p in cfg.region] if cfg.region else None
+    exclusions_px = [[denormalise(p, w, h) for p in z] for z in cfg.exclusions]
     classes = CLASS_ORDER if cfg.include_bicycle else CLASS_ORDER[:4]
     transforms, motion = stage_camera_motion(job_dir, working_info, frames, det_key, prog, cancel)
     motion = motion | {"compensated": ["stationary_estimate"] if cfg.compensate_camera_motion else []}
@@ -328,6 +337,7 @@ def stage_analyse(job_dir: Path, working_info: dict, cfg: AnalysisConfig, prog: 
         stationary_window_s=cfg.stationary_window_s, stationary_motion_ratio=cfg.stationary_motion_ratio,
         stationary_threshold_s=cfg.stationary_threshold_s, class_order=classes,
         camera_transforms=transforms if cfg.compensate_camera_motion else None,
+        exclusions_px=exclusions_px,
     )
     # The timeline must cover every frame of the working copy, even trailing frames with no observations.
     n_frames = working_info["n_frames"]
@@ -350,7 +360,7 @@ def stage_analyse(job_dir: Path, working_info: dict, cfg: AnalysisConfig, prog: 
     }, separators=(",", ":")))
     (work / "timeline.json").write_text(json.dumps(res.timeline, separators=(",", ":")))
     prog.update(1.0, "Analytics computed", force=True)
-    return res, overlay, line_px, region_px, classes
+    return res, overlay, line_px, region_px, exclusions_px, classes
 
 
 def _pad_timeline(tl: dict, n: int) -> None:
@@ -461,7 +471,10 @@ def write_tabular_outputs(out_dir: Path, res, cfg: AnalysisConfig, working_info:
                  "edge_snapping": line_notes,
                  "a_norm": list(cfg.line.a), "b_norm": list(cfg.line.b), "labels": labels},
         "region_norm": cfg.region,
+        "exclusions_norm": cfg.exclusions,
         "crossings": {
+            "note": "Crossing EVENTS at the drawn line, not unique vehicles: one vehicle crossing twice is two events, and "
+                    "track IDs are temporary.",
             "total": len(events),
             "by_direction": {labels[d]: sum(counts[d].values()) for d in ("a", "b")},
             "by_direction_and_class": {labels[d]: counts[d] for d in ("a", "b")},
@@ -478,7 +491,9 @@ def write_tabular_outputs(out_dir: Path, res, cfg: AnalysisConfig, working_info:
             "items": [{"track_id": ep.track_id, "class": ep.cls, "start_s": round(ep.start_t, 3), "end_s": round(ep.end_t, 3),
                        "stationary_s": round(ep.stationary_s, 2), "merged_runs": ep.merged_runs} for ep in res.episodes],
         },
-        "tracks": res.track_stats | {"class_flicker_tracks": res.class_flicker_tracks},
+        "tracks": res.track_stats | {"class_flicker_tracks": res.class_flicker_tracks,
+                                     "note": "Temporary track IDs that were in scope at least once. Not unique vehicles: "
+                                             "occlusion can split one vehicle into several IDs."},
         "peak_visible_tracks": int(max((sum(res.timeline["visible"][c][f] for c in classes)
                                         for f in range(res.n_frames)), default=0)),
         "crossing_diagnostics": asdict(res.crossing_diag),
@@ -555,7 +570,7 @@ def run_full(job_dir: Path, meta: dict, cfg: AnalysisConfig, rc: RenderConfig, *
 
     prog.start("analysing", "Computing crossings, stationary estimates and occupancy")
     t = time.perf_counter()
-    res, overlay, line_px, region_px, classes = stage_analyse(job_dir, working_info, cfg, prog, key, cancel)
+    res, overlay, line_px, region_px, exclusions_px, classes = stage_analyse(job_dir, working_info, cfg, prog, key, cancel)
     timings["analytics"] = round(time.perf_counter() - t, 2)
 
     out_dir = job_dir / "outputs"
@@ -567,7 +582,7 @@ def run_full(job_dir: Path, meta: dict, cfg: AnalysisConfig, rc: RenderConfig, *
         events=[{"frame": e.frame, "t": e.t, "direction": e.direction, "cls": e.cls, "track_id": e.track_id, "x": e.x, "y": e.y}
                 for e in res.events],
         timeline=res.timeline, line_px=line_px, label_a=cfg.line.label_a, label_b=cfg.line.label_b,
-        region_px=region_px, stationary_threshold_s=cfg.stationary_threshold_s, classes=classes,
+        region_px=region_px, exclusions_px=exclusions_px, stationary_threshold_s=cfg.stationary_threshold_s, classes=classes,
         camera_note=camera_note_for_video(job_dir),
     )
 

@@ -463,6 +463,72 @@ model cache from the first clone, so the weights were not downloaded again.
 - No other GPU, driver, CUDA version or OS was tested.
 - `setup.sh`/`run.sh` (Linux/macOS) were not run in this verification.
 
+## 9g. Roundabout clip: off-road false detections and scope (added 2026-12-21)
+
+A user clip (4K drone view of a roundabout, 17.3 s; licence not recorded, so it was used locally only and none of it is
+committed) showed a roadside sign labelled "#23 car" (13.3 s) and an object on the footpath labelled "#24 car"
+(16.7 s). Both created heatmap hotspots. Moving the line did not remove them.
+
+**Confirmed causes (from the saved tracks):**
+- **No region was set, and the re-run reused cached detections.** Changing the line re-measures but cannot remove a
+  detection.
+- **Detector false positives the tracker kept alive.** The sign track (#23) never moved (1 px over 2.8 s).
+  Its median confidence was 0.46 (range 0.30–0.60). One detection above the 0.5 activation threshold started the
+  track, and ByteTrack's low-confidence association kept it alive. The same sign had appeared earlier as #16.
+  The footpath object (#24) was a 31×30 px box at a median of 0.41. Neither crossed the line, so counts were unaffected;
+  overlays, tracks in view, the heatmap and the track and class totals were not.
+- **A general detector-side filter was not adopted.** The share of detections ≥ 0.5 was 28% (#23) and 10% (#24). The
+  verified **parked car on E18** scores 11% (median 0.41, 820 frames), and real night and distant vehicles on the
+  held-out clips score in the same range. A confidence gate would delete them, and a motion gate would delete every
+  parked car.
+- **Two code faults in region handling:**
+  - the exported and in-browser overlays still drew trails and grey boxes for out-of-region tracks;
+  - the summary's track and class totals counted tracks that were never in the region.
+
+  Both are fixed, with regression tests. They fail on the previous code and pass now.
+- **The ID switch 25 → 27 at about 16.9 s was not a tracker bug in our code.** For frames 505–507 the detector's box
+  swelled from about 70 px to about 131 px over the car's shadow and the give-way markings, and its confidence fell
+  (0.68, then 0.51, then 0.30). A correctly sized box then started #27. No crossing was affected. Not fixed;
+  documented as a limitation.
+
+**Changes:**
+- **Scope.** One scope rule applies to every measure and overlay: region minus exclusion zones, decided by the anchor.
+  Crossings are decided by the crossing point.
+- **Exclusion zones.** The single-polygon region could not have holes, and the off-road sources were scattered between
+  the arms, so user-drawn exclusion zones were added. There can be up to 16 zones.
+- **Wording.** Crossing totals are now labelled as **events**, and "tracks in view" no longer says "vehicles".
+- **Roundabout guidance** in the editor and the README.
+
+**Before and after (same detections, new job `d8d27bb359ee47e1`).** The line runs across the bottom-left arm, with A
+"Leaving roundabout" and B "Entering roundabout". The zone covers the left verge, footpath and sign.
+
+| | Line only | + 1 exclusion zone |
+|---|---|---|
+| Crossings (leaving / entering) | 3 / 9 | 3 / 9 |
+| Track IDs in scope | 28 | 25 (3 never in scope: #16, #23, #24) |
+| Peak tracks in view | 14 | 12 |
+| Heatmap vehicle-seconds | 164.3 | 157.5 (−6.8 s, exactly the three tracks' time on screen) |
+| `verify` | — | 21/21 |
+
+No real track lost a frame.
+
+**Manual check at this line.** I counted from the time-space image and frame crops **after** seeing the model's events,
+so the count is not blind.
+- Entering: 9, all matched. One car was already on the crosswalk at 0 s, and its anchor crossed at 0.15 s.
+- Leaving: 3, all matched. One more car reached the line as the clip ended without completing the crossing, so it is
+  ambiguous and was not counted.
+- 0 false positives and 0 misses on one 17 s clip. This is not an accuracy figure.
+
+**Regression and other clips:**
+- **No region or zones, new code:** E18, A4, Avtocesta, Sendling and a second user clip (37 s, 4K intersection) all gave
+  byte-identical `events.csv` and `candidates.csv`, and identical counts, tracks, episodes and heatmaps. E18 is still
+  25/19, and `verify` passes 21/21 on each.
+- **Zones on the second user clip,** drawn over two building roofs from the image alone:
+  - First attempt: rectangles that overlapped the kerb at both corners. They cut frames from real turning cars.
+  - Redrawn along the kerb: they removed two static rooftop false tracks and two rooftop "stationary episodes".
+  - Crossing counts were unchanged at 20/29.
+  - One real car still lost 54 of 701 frames where it drives along the kerb at the left frame edge.
+
 ## 10. Compatibility pitfalls found
 
 1. `sv.ByteTrack` no longer exists (removed in supervision 0.31). Use `trackers.ByteTrackTracker.update()`.

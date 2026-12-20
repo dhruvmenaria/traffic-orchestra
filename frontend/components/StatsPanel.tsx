@@ -48,7 +48,7 @@ export function LiveStats({ timeline, frame, labels, threshold, cameraNote }: {
               <span className="truncate text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: d.col }}>
                 {d.k} · {d.lab}
               </span>
-              <span className="text-[11px] text-ink-400">crossed so far</span>
+              <span className="text-[11px] text-ink-400" title="Crossing events at the line, not unique vehicles">crossing events so far</span>
             </div>
             <div className="mt-1 text-4xl font-semibold leading-none text-ink-100 tabular">{sum(d.items)}</div>
             <div className="mt-2"><ClassChips items={d.items} /></div>
@@ -89,7 +89,7 @@ export function FinalSummary({ summary }: { summary: Summary }) {
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
         {labels.map((l, i) => (
           <div key={l + i}>
-            <dt className="truncate text-xs" style={{ color: i ? VIOLET : CYAN }}>{l}</dt>
+            <dt className="truncate text-xs" style={{ color: i ? VIOLET : CYAN }} title="Crossing events, not unique vehicles">{l} · crossings</dt>
             <dd className="text-xl font-semibold tabular">{summary.crossings.by_direction[l] ?? 0}</dd>
           </div>
         ))}
@@ -112,6 +112,13 @@ export function FinalSummary({ summary }: { summary: Summary }) {
       </dl>
       {summary.stationary.note && (
         <p className="mt-3 text-[11px] leading-snug text-ink-400">{summary.stationary.note}</p>
+      )}
+      {!!summary.tracks.tracks_never_in_scope && (
+        <p className="mt-2 text-[11px] leading-snug text-ink-400">
+          {summary.tracks.tracks_never_in_scope} track{summary.tracks.tracks_never_in_scope === 1 ? " was" : "s were"} never in
+          scope (outside the region or inside an exclusion zone) and {summary.tracks.tracks_never_in_scope === 1 ? "is" : "are"} not
+          drawn or counted anywhere.
+        </p>
       )}
       {summary.crossing_candidates && (
         <p className="mt-2 text-[11px] leading-snug text-ink-400">

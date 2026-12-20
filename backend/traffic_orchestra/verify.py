@@ -9,6 +9,7 @@ import csv
 import json
 from pathlib import Path
 
+from .geometry import Scope, denormalise
 from .pipeline import OUTPUT_FILES
 
 
@@ -79,6 +80,21 @@ def verify_job(job_dir: Path) -> list[dict]:
     check("stationary time <= episode span",
           all(float(r["duration_s"]) <= float(r["end_time_s"]) - float(r["time_s"]) + 2.0 / fps for r in episodes),
           "time accrues only while observed and stationary")
+
+    # Scope (region minus exclusion zones) must be applied consistently.
+    w, h = summary["clip"]["width"], summary["clip"]["height"]
+    scope = Scope.make([denormalise(p, w, h) for p in summary.get("region_norm") or []],
+                       [[denormalise(p, w, h) for p in z] for z in summary.get("exclusions_norm") or []])
+    bad = [r for r in crossings if not scope.contains((float(r["x_px"]), float(r["y_px"])))]
+    check("every counted crossing point is in scope", not bad,
+          f"{len(bad)} outside" if bad else ("region/exclusions applied" if scope.active else "no region or exclusions"))
+    ov_path = job_dir / "work" / "overlay.json"
+    if ov_path.exists():
+        ov = json.loads(ov_path.read_text(encoding="utf-8"))
+        vis = [sum(timeline["visible"][c][f] for c in timeline["visible"]) for f in range(n)]
+        in_scope = [sum(1 for r in ov["frames"][f] if r[6] and r[1] in timeline["visible"]) for f in range(n)]
+        check("tracks in view = in-scope overlay rows, every frame", vis == in_scope,
+              f"peak {max(vis, default=0)} in view")
     return checks
 
 

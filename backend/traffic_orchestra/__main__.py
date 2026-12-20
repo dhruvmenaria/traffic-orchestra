@@ -52,7 +52,12 @@ def _process(args) -> int:
     if args.region:
         vals = [float(v) for v in args.region.split(",")]
         region = list(zip(vals[0::2], vals[1::2]))
+    exclusions = []
+    for z in args.exclude or []:
+        vals = [float(v) for v in z.split(",")]
+        exclusions.append(list(zip(vals[0::2], vals[1::2])))
     cfg = AnalysisConfig(line=LineConfig(a=(x1, y1), b=(x2, y2), label_a=args.label_a, label_b=args.label_b), region=region,
+                         exclusions=exclusions,
                          detector_resolution=args.detector_resolution, working_max_side=args.working_max_side,
                          confidence=args.confidence)
     rc = RenderConfig(heatmap=args.heatmap)
@@ -115,6 +120,8 @@ def main(argv: list[str] | None = None) -> int:
     pr.add_argument("video")
     pr.add_argument("--line", required=True, help="normalised x1,y1,x2,y2")
     pr.add_argument("--region", help="normalised x1,y1,x2,y2,x3,y3,...")
+    pr.add_argument("--exclude", action="append",
+                    help="exclusion zone, normalised x1,y1,x2,y2,x3,y3,... (repeat for several zones)")
     pr.add_argument("--label-a", default="Direction A")
     pr.add_argument("--label-b", default="Direction B")
     pr.add_argument("--detector-resolution", type=int, default=384)

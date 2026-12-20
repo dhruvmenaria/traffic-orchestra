@@ -10,6 +10,7 @@ MUTED = "#8b96a5"
 CYAN = "#22d3ee"  # counting line, direction A
 VIOLET = "#a78bfa"  # region, direction B
 AMBER = "#fbbf24"  # stationary estimate
+EXCLUDE = "#f87171"  # exclusion zones (out of scope)
 
 CLASS_COLOURS = {
     "car": "#e2e8f0",

@@ -2,6 +2,7 @@
 export const CYAN = "#22d3ee";
 export const VIOLET = "#a78bfa";
 export const AMBER = "#fbbf24";
+export const EXCLUDE = "#f87171"; // exclusion zones (out of scope)
 
 export const CLASS_COLOURS: Record<string, string> = {
   car: "#e2e8f0",

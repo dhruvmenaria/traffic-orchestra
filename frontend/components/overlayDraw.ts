@@ -1,5 +1,5 @@
 import { fitLetterbox, normalUnit, pxToContainer, type Letterbox, type Pt } from "@/lib/geometry";
-import { AMBER, CYAN, VIOLET, inferno, trackColour } from "@/lib/style";
+import { AMBER, CYAN, EXCLUDE, VIOLET, inferno, trackColour } from "@/lib/style";
 import type { NormPoint, OverlayData, RenderConfig } from "@/lib/types";
 
 export interface HeatSnapshots {
@@ -78,6 +78,7 @@ export interface DrawArgs {
   rc: RenderConfig;
   line: { a: NormPoint; b: NormPoint; label_a: string; label_b: string } | null;
   region: NormPoint[] | null;
+  exclusions?: NormPoint[][];
   stationaryThreshold: number;
   heat: HeatSnapshots | null;
   heatCanvas: HTMLCanvasElement | null;
@@ -123,8 +124,28 @@ export function drawOverlay(d: DrawArgs): Letterbox {
     ctx.stroke();
     ctx.restore();
   }
+  if (rc.region && d.exclusions?.length) {
+    ctx.save();
+    for (const z of d.exclusions) {
+      if (z.length < 3) continue;
+      const pts = z.map(N);
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(11,14,18,0.45)";
+      ctx.fill();
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = EXCLUDE;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 
-  const rows = ov.frames[frame] ?? [];
+  // Only in-scope observations (anchor inside the region and outside every exclusion zone, r[6] = 1) are drawn, the
+  // same rule as the exported videos: excluded objects get no box, label or trail.
+  const rows = (ov.frames[frame] ?? []).filter((r) => r[6]);
 
   if (rc.trails) {
     const k = Math.max(2, Math.round(rc.trail_seconds * ov.fps));
@@ -133,7 +154,7 @@ export function drawOverlay(d: DrawArgs): Letterbox {
       const pts: Pt[] = [];
       for (let f = Math.max(0, frame - k); f <= frame; f++) {
         const rr = ov.frames[f]?.find((x) => x[0] === tid);
-        if (rr) pts.push(P((rr[2] + rr[4]) / 2, rr[5]));
+        if (rr && rr[6]) pts.push(P((rr[2] + rr[4]) / 2, rr[5]));
       }
       if (pts.length < 2) continue;
       const col = trackColour(tid);
@@ -201,17 +222,17 @@ export function drawOverlay(d: DrawArgs): Letterbox {
     const ordered = [...rows].sort((p, q) =>
       (Number(p[7] < d.stationaryThreshold) - Number(q[7] < d.stationaryThreshold)) || ((q[5] - q[3]) - (p[5] - p[3])));
     for (const r of ordered) {
-      const [tid, cls, x1, y1, x2, y2, inr, st] = r;
+      const [tid, cls, x1, y1, x2, y2, , st] = r;
       const p1 = P(x1, y1);
       const p2 = P(x2, y2);
       const stationary = st >= d.stationaryThreshold;
-      const col = !inr ? "#6e6e6e" : stationary ? AMBER : trackColour(tid);
+      const col = stationary ? AMBER : trackColour(tid);
       if (rc.boxes) {
         ctx.strokeStyle = col;
         ctx.lineWidth = 2 * s;
         ctx.strokeRect(p1[0], p1[1], p2[0] - p1[0], p2[1] - p1[1]);
       }
-      if (rc.labels && inr) {
+      if (rc.labels) {
         const text = `#${tid} ${cls}${stationary ? `  stationary ${st.toFixed(0)}s` : ""}`;
         const tw = ctx.measureText(text).width;
         const th = 12 * Math.max(0.85, s);

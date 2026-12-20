@@ -7,7 +7,7 @@ are cumulative to the current playback time, never final totals.
 from __future__ import annotations
 
 from collections import defaultdict, deque
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 from typing import Callable
@@ -21,7 +21,7 @@ from .analytics import OccupancyHeatmap
 from .geometry import Letterbox, Segment
 from .media import FrameReader, FrameWriter, human_duration
 from .schemas import RenderConfig
-from .style import AMBER, BG, CLASS_COLOURS, CYAN, MUTED, PANEL, PANEL_EDGE, TEXT, VIOLET, hex_to_bgr, track_colour
+from .style import AMBER, BG, CLASS_COLOURS, CYAN, EXCLUDE, MUTED, PANEL, PANEL_EDGE, TEXT, VIOLET, hex_to_bgr, track_colour
 
 FONT_DIR = Path(__file__).parent / "assets" / "fonts"
 
@@ -54,6 +54,7 @@ class RenderInputs:
     stationary_threshold_s: float
     classes: list[str]
     camera_note: str | None = None  # shown when camera motion was detected (counting line is image-fixed)
+    exclusions_px: list[list[tuple[float, float]]] = field(default_factory=list)  # exclusion zones: out of scope, outlined and dimmed
 
 
 @lru_cache(maxsize=4096)
@@ -178,24 +179,32 @@ class OverlayPainter:
             self.events_by_frame[int(ev["frame"])].append(ev)
         self.flashes: list[tuple[int, dict]] = []
         self.seg = Segment(*ri.line_px)
-        if ri.region_px:
-            self.region_poly = np.array(ri.region_px, np.int32)
+        # Out-of-scope area (outside the region, or inside an exclusion zone) is dimmed when the region overlay is on.
+        self.region_poly = np.array(ri.region_px, np.int32) if ri.region_px else None
+        self.exclusion_polys = [np.array(z, np.int32) for z in ri.exclusions_px if len(z) >= 3]
+        if self.region_poly is not None or self.exclusion_polys:
             m = np.zeros((ri.height, ri.width), np.uint8)
-            cv2.fillPoly(m, [self.region_poly], 255, cv2.LINE_AA)
+            if self.region_poly is not None:
+                cv2.fillPoly(m, [self.region_poly], 255, cv2.LINE_AA)
+            else:
+                m[:] = 255
+            for z in self.exclusion_polys:
+                cv2.fillPoly(m, [z], 0, cv2.LINE_AA)
             self.outside = (m == 0)
         else:
-            self.region_poly, self.outside = None, None
+            self.outside = None
 
     # ------------------------------------------------------------------ state update
     def advance(self, f: int) -> None:
         dt = 1.0 / self.ri.fps
         for row in self.ri.overlay_frames[f] if f < len(self.ri.overlay_frames) else []:
             tid, _cls, x1, y1, x2, y2, inr, _st = row
+            if not inr:  # out of scope: no trail point, no heat (and nothing is drawn for it in paint())
+                continue
             ax, ay = (x1 + x2) / 2, y2
             self.trails[tid].append((ax, ay))
             self.last_seen[tid] = f
-            if inr:
-                self.heat.add((ax, ay), dt)
+            self.heat.add((ax, ay), dt)
         # bound memory: drop trails of tracks not seen for > 2 s
         stale = [t for t, lf in self.last_seen.items() if f - lf > 2 * self.ri.fps]
         for t in stale:
@@ -216,10 +225,14 @@ class OverlayPainter:
         img = frame.copy()
         if rc.heatmap and self._heat_rgb is not None:
             img = (img * (1 - self._heat_alpha) + self._heat_rgb * self._heat_alpha).astype(np.uint8)
-        if rc.region and self.region_poly is not None:
+        if rc.region and self.outside is not None:
             img[self.outside] = (img[self.outside] * 0.55).astype(np.uint8)
-            cv2.polylines(img, [self.region_poly], True, hex_to_bgr(VIOLET), max(1, int(2 * s)), cv2.LINE_AA)
-        rows = ri.overlay_frames[f] if f < len(ri.overlay_frames) else []
+            if self.region_poly is not None:
+                cv2.polylines(img, [self.region_poly], True, hex_to_bgr(VIOLET), max(1, int(2 * s)), cv2.LINE_AA)
+            for z in self.exclusion_polys:
+                cv2.polylines(img, [z], True, hex_to_bgr(EXCLUDE), max(1, int(2 * s)), cv2.LINE_AA)
+        # Only in-scope observations are drawn; excluded objects get no box, label or trail.
+        rows = [r for r in (ri.overlay_frames[f] if f < len(ri.overlay_frames) else []) if r[6]]
         if rc.trails:
             for row in rows:
                 tid = row[0]
@@ -237,7 +250,7 @@ class OverlayPainter:
             self._draw_line(img, f)
         if rc.boxes:
             for tid, _cls, x1, y1, x2, y2, inr, st in rows:
-                col = hex_to_bgr(track_colour(tid)) if inr else (110, 110, 110)
+                col = hex_to_bgr(track_colour(tid))
                 if st >= ri.stationary_threshold_s:
                     col = hex_to_bgr(AMBER)
                 self._box(img, int(x1), int(y1), int(x2), int(y2), col, s)
@@ -285,7 +298,7 @@ class OverlayPainter:
         # skipped (its box is still drawn), so dense distant traffic does not produce unreadable stacked labels.
         order = sorted(rows, key=lambda r: (r[7] < ri.stationary_threshold_s, -(r[5] - r[3])))
         for tid, cls, x1, y1, x2, y2, inr, st in order:
-            if not inr or (y2 - y1) < MIN_LABEL_BOX_H * s:
+            if (y2 - y1) < MIN_LABEL_BOX_H * s:
                 continue
             text = f"#{tid} {cls}"
             stationary = st >= ri.stationary_threshold_s
@@ -450,9 +463,9 @@ class ComparisonComposer:
         d.text((self.pane_x[0], 84), "ORIGINAL", font=self.f_pane, fill=c(MUTED))
         d.text((self.pane_x[1], 84), "ANNOTATED", font=self.f_pane, fill=c(MUTED))
         cy = y0 + 20
-        titles = (("CROSSED  " + _ellipsize(ri.label_a.upper(), self.f_pane, card_w - 140), CYAN),
-                  ("CROSSED  " + _ellipsize(ri.label_b.upper(), self.f_pane, card_w - 140), VIOLET),
-                  ("TRACKED VEHICLES IN VIEW", MUTED), ("STATIONARY EPISODES NOW", AMBER))
+        titles = (("CROSSINGS  " + _ellipsize(ri.label_a.upper(), self.f_pane, card_w - 150), CYAN),
+                  ("CROSSINGS  " + _ellipsize(ri.label_b.upper(), self.f_pane, card_w - 150), VIOLET),
+                  ("TRACKS IN VIEW NOW", MUTED), ("STATIONARY EPISODES NOW", AMBER))
         for x, (title, colour) in zip(self.card_x, titles):
             d.text((x + 24, cy), title, font=self.f_pane, fill=c(colour))
         # score legend (static)
@@ -465,8 +478,8 @@ class ComparisonComposer:
             d.text((lx + 18, sy1 - 31), k, font=self.f_tiny, fill=c(MUTED))
             lx += 26 + int(self.f_tiny.getlength(k)) + 18
         d.text((sx2, sy1 - 31), f"crossing score  ·  {human_duration(self.duration)} clip", font=self.f_tiny, fill=c(MUTED), anchor="ra")
-        footer = ("Counts are line crossings of tracked boxes up to the current time. Track IDs are temporary and can switch "
-                  "after occlusion. Image-space measurements only; no speeds.")
+        footer = ("Counts are crossing events at the drawn line up to the current time, not unique vehicles. Track IDs are "
+                  "temporary and can switch after occlusion. Image-space measurements only; no speeds.")
         if ri.camera_note:
             d.text((48, 1008), footer, font=self.f_tiny, fill=c(MUTED))
             d.text((48, 1036), ri.camera_note, font=self.f_tiny, fill=c(AMBER))

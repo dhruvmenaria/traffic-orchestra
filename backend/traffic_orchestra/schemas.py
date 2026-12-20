@@ -51,6 +51,10 @@ class LineConfig(BaseModel):
 class AnalysisConfig(BaseModel):
     line: LineConfig
     region: list[NormPoint] | None = Field(None, description="Optional region-of-interest polygon (normalised).")
+    exclusions: list[list[NormPoint]] = Field(
+        default_factory=list,
+        description="Optional exclusion zones (normalised polygons), e.g. signs, footpaths or parking you do not want "
+                    "measured. A track is out of scope in a frame when its anchor lies inside any zone.")
     confidence: float = Field(0.30, ge=0.05, le=0.95, description="Minimum detector score passed to the tracker.")
     detector_resolution: Literal[384, 512, 576] = 384
     working_max_side: Literal[640, 960, 1280, 1920] = 1280
@@ -66,6 +70,19 @@ class AnalysisConfig(BaseModel):
     crossing_confirm_s: float = Field(0.10, ge=0.0, le=2.0)
     compensate_camera_motion: bool = Field(
         True, description="Estimate global camera motion and use scene coordinates for the stationary estimate.")
+
+    @field_validator("exclusions")
+    @classmethod
+    def _exclusions(cls, v: list[list[NormPoint]] | None) -> list[list[NormPoint]]:
+        zones = []
+        for z in v or []:
+            pts = [_check_norm(p) for p in z]
+            if len(pts) > 64 or not polygon_is_simple_enough(pts):
+                raise ValueError("each exclusion zone must be a polygon with 3-64 points and non-zero area")
+            zones.append(pts)
+        if len(zones) > 16:
+            raise ValueError("at most 16 exclusion zones")
+        return zones
 
     @field_validator("region")
     @classmethod

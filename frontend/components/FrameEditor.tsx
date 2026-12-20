@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { clamp01, containerToNorm, fitLetterbox, normalUnit, normToContainer, segmentLength, type Pt } from "@/lib/geometry";
-import { CYAN, VIOLET } from "@/lib/style";
+import { CYAN, EXCLUDE, VIOLET } from "@/lib/style";
 import type { NormPoint } from "@/lib/types";
 import { useElementSize } from "./useElementSize";
 
@@ -16,16 +16,20 @@ export interface LineDraft {
   b: NormPoint | null;
 }
 
-type Handle = { kind: "a" | "b" } | { kind: "v"; i: number };
+type Handle = { kind: "a" | "b" } | { kind: "v"; i: number } | { kind: "z"; zi: number; i: number } | { kind: "d"; i: number };
 
 const MIN_LINE = 0.02; // matches backend LineConfig validation (2% of the frame)
 
 export function FrameEditor({
   imageUrl, frameW, frameH, mode, line, region, labelA, labelB, onLine, onRegion, disabled,
+  exclusions = [], onExclusions = () => {}, exclusionDraft = [], onExclusionDraft = () => {},
 }: {
-  imageUrl: string; frameW: number; frameH: number; mode: "line" | "region";
+  imageUrl: string; frameW: number; frameH: number; mode: "line" | "region" | "exclude";
   line: LineDraft; region: RegionDraft; labelA: string; labelB: string;
   onLine: (l: LineDraft) => void; onRegion: (r: RegionDraft) => void; disabled?: boolean;
+  /** Closed exclusion zones, and the zone currently being drawn (open polygon). */
+  exclusions?: NormPoint[][]; onExclusions?: (z: NormPoint[][]) => void;
+  exclusionDraft?: NormPoint[]; onExclusionDraft?: (d: NormPoint[]) => void;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const { w, h } = useElementSize(boxRef);
@@ -55,6 +59,18 @@ export function FrameEditor({
       } else {
         onLine({ a: line.a, b: p });
       }
+    } else if (mode === "exclude") {
+      const first = exclusionDraft[0];
+      if (first && exclusionDraft.length >= 3 && lb) {
+        const [fx, fy] = toBox(first);
+        const [px, py] = toBox(p);
+        if (Math.hypot(fx - px, fy - py) < 14) {
+          onExclusions([...exclusions, exclusionDraft]);
+          onExclusionDraft([]);
+          return;
+        }
+      }
+      onExclusionDraft([...exclusionDraft, p]);
     } else {
       if (region.closed) return;
       const first = region.points[0];
@@ -81,6 +97,10 @@ export function FrameEditor({
       const pts = region.points.slice();
       pts[drag.i] = p;
       onRegion({ ...region, points: pts });
+    } else if (drag.kind === "z") {
+      onExclusions(exclusions.map((z, zi) => (zi === drag.zi ? z.map((q, i) => (i === drag.i ? p : q)) : z)));
+    } else if (drag.kind === "d") {
+      onExclusionDraft(exclusionDraft.map((q, i) => (i === drag.i ? p : q)));
     }
   };
 
@@ -100,6 +120,12 @@ export function FrameEditor({
       onRegion({ points: region.points, closed: true });
       return;
     }
+    // Same for the first corner of an exclusion zone being drawn.
+    if (hnd.kind === "d" && hnd.i === 0 && exclusionDraft.length >= 3) {
+      onExclusions([...exclusions, exclusionDraft]);
+      onExclusionDraft([]);
+      return;
+    }
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
     setDrag(hnd);
   };
@@ -115,6 +141,16 @@ export function FrameEditor({
       onRegion({ points: pts, closed: region.closed && pts.length >= 3 });
       return;
     }
+    if (hnd.kind === "z" && (e.key === "Delete" || e.key === "Backspace")) {
+      e.preventDefault(); // a zone left with < 3 corners is removed
+      onExclusions(exclusions.map((z, zi) => (zi === hnd.zi ? z.filter((_, i) => i !== hnd.i) : z)).filter((z) => z.length >= 3));
+      return;
+    }
+    if (hnd.kind === "d" && (e.key === "Delete" || e.key === "Backspace")) {
+      e.preventDefault();
+      onExclusionDraft(exclusionDraft.filter((_, i) => i !== hnd.i));
+      return;
+    }
     const mv = d[e.key];
     if (!mv || disabled) return;
     e.preventDefault();
@@ -125,6 +161,10 @@ export function FrameEditor({
       const pts = region.points.slice();
       pts[hnd.i] = move(pts[hnd.i]);
       onRegion({ ...region, points: pts });
+    } else if (hnd.kind === "z") {
+      onExclusions(exclusions.map((z, zi) => (zi === hnd.zi ? z.map((q, i) => (i === hnd.i ? move(q) : q)) : z)));
+    } else if (hnd.kind === "d") {
+      onExclusionDraft(exclusionDraft.map((q, i) => (i === hnd.i ? move(q) : q)));
     }
   };
 
@@ -132,6 +172,8 @@ export function FrameEditor({
   const A = line.a ? toBox(line.a) : null;
   const B = line.b ? toBox(line.b) : null;
   const regionPts = region.points.map(toBox);
+  const zonePts = exclusions.map((z) => z.map(toBox));
+  const draftPts = exclusionDraft.map(toBox);
 
   let arrows = null;
   if (lineComplete && A && B && lb) {
@@ -167,12 +209,12 @@ export function FrameEditor({
 
   const handle = (p: Pt, hnd: Handle, label: string, colour: string, key: string) => (
     <circle key={key} cx={p[0]} cy={p[1]} r={8} fill="#0b0e12" stroke={colour} strokeWidth={3}
-      tabIndex={disabled ? -1 : 0} role="button" aria-label={`${label}. Drag or use arrow keys to move${hnd.kind === "v" ? "; Delete removes it" : ""}.`}
+      tabIndex={disabled ? -1 : 0} role="button" aria-label={`${label}. Drag or use arrow keys to move${hnd.kind === "v" || hnd.kind === "z" || hnd.kind === "d" ? "; Delete removes it" : ""}.`}
       className="cursor-grab outline-none focus-visible:stroke-white"
       onPointerDown={startHandleDrag(hnd)} onKeyDown={nudge(hnd)} />
   );
 
-  const cursor = disabled ? "default" : mode === "line" ? "crosshair" : region.closed ? "default" : "copy";
+  const cursor = disabled ? "default" : mode === "line" ? "crosshair" : mode === "exclude" ? "copy" : region.closed ? "default" : "copy";
   const lastRegion = regionPts[regionPts.length - 1];
   const hoverBox = hover ? toBox(hover) : null;
 
@@ -206,6 +248,21 @@ export function FrameEditor({
               </>
             )
           )}
+          {zonePts.map((z, zi) => (
+            <polygon key={`z${zi}`} points={z.map((q) => q.join(",")).join(" ")} fill="#0b0e12" fillOpacity={0.5}
+              stroke={EXCLUDE} strokeWidth={2} strokeDasharray="6 4">
+              <title>{`Exclusion zone ${zi + 1}: tracks with their anchor inside are ignored`}</title>
+            </polygon>
+          ))}
+          {draftPts.length > 0 && (
+            <>
+              <polyline points={draftPts.map((q) => q.join(",")).join(" ")} fill="none" stroke={EXCLUDE} strokeWidth={2} />
+              {mode === "exclude" && hoverBox && (
+                <line x1={draftPts[draftPts.length - 1][0]} y1={draftPts[draftPts.length - 1][1]} x2={hoverBox[0]} y2={hoverBox[1]}
+                  stroke={EXCLUDE} strokeWidth={1.5} strokeDasharray="5 5" />
+              )}
+            </>
+          )}
           {A && B && (
             <>
               <line x1={A[0]} y1={A[1]} x2={B[0]} y2={B[1]} stroke={CYAN} strokeOpacity={0.3} strokeWidth={10} strokeLinecap="round" />
@@ -217,6 +274,8 @@ export function FrameEditor({
           )}
           {arrows}
           {regionPts.map((p, i) => handle(p, { kind: "v", i }, `Region point ${i + 1}`, VIOLET, `v${i}`))}
+          {mode === "exclude" && zonePts.map((z, zi) => z.map((p, i) => handle(p, { kind: "z", zi, i }, `Exclusion zone ${zi + 1} point ${i + 1}`, EXCLUDE, `z${zi}-${i}`)))}
+          {draftPts.map((p, i) => handle(p, { kind: "d", i }, `New exclusion zone point ${i + 1}`, EXCLUDE, `d${i}`))}
           {A && handle(A, { kind: "a" }, "Line start point A", CYAN, "ha")}
           {B && lineComplete && handle(B, { kind: "b" }, "Line end point B", CYAN, "hb")}
           {A && (
